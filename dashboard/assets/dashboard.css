@@ -304,6 +304,10 @@ a.card:hover { transform: translateY(-2px); }
    haut en bas (ordre alphabétique lu colonne par colonne). */
 .stat-indexers .status-list { display: block; columns: 2; column-gap: 1rem; }
 .stat-indexers .status-list li { break-inside: avoid; margin-bottom: .3rem; }
+/* Nom d'indexeur = lien vers son site : couleur du texte, souligné discret
+   pour signaler qu'il est cliquable sans transformer la liste en bleu. */
+.stat-indexers .status-list a { color: inherit; text-decoration: underline dotted; text-underline-offset: .15em; }
+.stat-indexers .status-list a:hover { text-decoration-style: solid; }
 
 /* Carte "Ratio par tracker" (span 3, voir tracker-card.html) — simple carte
    à plat dans le flux, plus un accordéon replié : mini-barre par ligne,

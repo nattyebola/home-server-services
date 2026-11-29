@@ -313,9 +313,25 @@ def prowlarr_indexer_health():
         return None
     failing_ids = {f.get("indexerId") for f in failing if isinstance(f, dict)}
     return sorted(
-        ({"name": i.get("name", "?"), "ok": i.get("id") not in failing_ids} for i in indexers),
+        ({"name": i.get("name", "?"), "ok": i.get("id") not in failing_ids,
+          "url": indexer_site_url(i)} for i in indexers),
         key=lambda e: e["name"].lower(),
     )
+
+
+def indexer_site_url(indexer):
+    """URL du site d'un indexeur Prowlarr, pour en faire un lien sur la carte.
+    Le champ `baseUrl` est le miroir réellement configuré ; `indexerUrls`
+    (miroirs connus de la définition) ne sert que de repli. Seuls http(s)
+    sont acceptés : la valeur vient d'une définition d'indexeur tierce et
+    finit dans un href de la seule page exposée au WAN (un `javascript:`
+    y serait exécuté au clic). None si rien d'utilisable : nom sans lien."""
+    base = next((f.get("value") for f in indexer.get("fields") or []
+                 if isinstance(f, dict) and f.get("name") == "baseUrl"), None)
+    for url in (base, *(indexer.get("indexerUrls") or [])):
+        if isinstance(url, str) and url.lower().startswith(("https://", "http://")):
+            return url
+    return None
 
 
 def arr_stuck_imports(running):
@@ -1095,6 +1111,16 @@ def render_indexers_card(running):
     indexers = prowlarr_indexer_health()
     if indexers is None:
         return None
+    def label(i):
+        name = html.escape(i["name"])
+        if not i["url"]:
+            return name
+        # Nouvel onglet : le dashboard se recharge seul, inutile de le quitter.
+        # noreferrer en plus du Referrer-Policy global, pour ne pas dépendre
+        # de lui (le domaine du serveur n'a rien à faire chez un tracker).
+        return '<a href="{}" target="_blank" rel="noopener noreferrer">{}</a>'.format(
+            html.escape(i["url"], quote=True), name)
+
     items = "\n".join(
         # Même raison que render_scheduled_tasks_card ci-dessus : « quel
         # indexeur est tombé » ne doit pas dépendre de la perception des couleurs.
@@ -1103,7 +1129,7 @@ def render_indexers_card(running):
         '{label}<span class="visually-hidden"> — {state}</span></li>'.format(
             cls="good" if i["ok"] else "critical",
             mark="✓" if i["ok"] else "✕",
-            label=html.escape(i["name"]),
+            label=label(i),
             state="OK" if i["ok"] else "en échec",
         )
         for i in indexers

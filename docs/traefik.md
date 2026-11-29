@@ -136,7 +136,8 @@ flowchart LR
 - **Section Monitoring** (dépliable) : **santé du tunnel VPN** (voir
   ci-dessous), ratios et débits Transmission par tracker, torrents en erreur ou absents, **imports bloqués / en attente**
   (comptés par téléchargement, un pack compte pour un),
-  santé de chaque indexeur Prowlarr, âge de la dernière sauvegarde,
+  santé de chaque indexeur Prowlarr (nom cliquable vers son site, nouvel
+  onglet), âge de la dernière sauvegarde,
   **tâches planifiées** (vert si la tâche a réussi dans son intervalle).
 - **Définitions des valeurs** : au survol sur ordinateur ; sur téléphone
   (écran tactile), un petit bouton **i** devant chaque libellé ouvre la

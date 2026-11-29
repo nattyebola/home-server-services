@@ -243,6 +243,10 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
     qu'un compte agrégé, pour voir directement LEQUEL est en échec sans
     changer d'écran. `/api/v1/indexer` croisé avec `/api/v1/indexerstatus`
     (vide si tout va bien).
+    Nom = lien vers le site (2026-11-29) : champ `baseUrl` de l'indexeur
+    (miroir configuré), `indexerUrls[0]` en repli, **http(s) seulement**
+    (`indexer_site_url()`) — valeur issue d'une définition tierce, dans un
+    href de la page exposée au WAN. Pas de lien plutôt qu'un lien douteux.
 - **Carte « Tunnel VPN » (2026-10-20, `render_tunnel_card()`)**, en tête du
   Monitoring, après un tunnel tombé à ~90 Ko/s sans que rien ne le montre
   (route dégradée vers la Belgique, voir `docs/telechargement.md`). Mesures
