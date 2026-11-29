@@ -148,7 +148,7 @@ flowchart LR
   | Carte | 🔴 | 🟡 | 🟢 |
   |---|---|---|---|
   | Tunnel VPN | voir ci-dessous | ralenti | sain |
-  | Indexeurs | un indexeur en échec | — | tous répondent |
+  | Indexeurs | aucun indexeur ne répond | au moins un en échec | tous répondent |
   | Tâches planifiées | une tâche en retard ou en échec | — | toutes à temps |
   | Disques | un disque plein à 90 % ou plus | à 80 % ou plus | sinon |
   | Torrents | un import bloqué, ou la moitié des torrents en erreur ou absents | quelques torrents en erreur ou absents, imports inconnus (« — ») | sinon (les imports en attente sont normaux ; une erreur tracker qui donne sa date de fin, comme l'embargo cross-seed de Gemini, ne compte qu'à partir de 3 h après cette date) |

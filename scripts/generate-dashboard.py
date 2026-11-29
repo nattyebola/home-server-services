@@ -1135,8 +1135,14 @@ def render_indexers_card(running):
         for i in indexers
     )
     failed = [i["name"] for i in indexers if not i["ok"]]
-    state = (("critical", f"En échec : {', '.join(failed)}") if failed
-             else ("good", "Tous les indexeurs répondent"))
+    # Rouge seulement si plus rien ne répond : un indexeur tombé (site fermé,
+    # piraté) laisse les autres chercher, c'est une dégradation, pas une panne.
+    if failed and len(failed) == len(indexers):
+        state = ("critical", "Aucun indexeur ne répond")
+    elif failed:
+        state = ("warning", f"En échec : {', '.join(failed)}")
+    else:
+        state = ("good", "Tous les indexeurs répondent")
     return render("indexers-card.html", header=render_stat_header("Indexeurs", state), items=items)
 
 

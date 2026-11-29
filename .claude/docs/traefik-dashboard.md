@@ -299,7 +299,7 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   |---|---|---|---|
   | Service (Public/Local) | healthcheck en échec | healthcheck en cours (`starting`) | healthcheck OK |
   | Tunnel VPN | voir `tunnel_state()` | ralenti | sain |
-  | Indexeurs | un indexeur en échec | — | tous OK |
+  | Indexeurs | tous en échec | au moins un en échec (2026-11-29 : un tracker tombé n'empêche pas les autres de chercher) | tous OK |
   | Tâches planifiées | une tâche en retard/échec | — | toutes à temps |
   | Disques | un disque ≥ 90 % | un disque ≥ 80 % | sinon |
   | Torrents | erreur, absent, import bloqué/en attente > 0 | imports inconnus (« — ») | aucune anomalie |
