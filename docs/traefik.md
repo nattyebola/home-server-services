@@ -226,5 +226,14 @@ Un tunnel « Dégradé » qui le reste après un redémarrage : voir
   `:latest` est reconstruit chaque semaine depuis master (plus de release
   amont depuis le 2026-11). Traefik n'est pas redémarré pour autant.
   `/changelogs` ne le signale que quand la version d'HAProxy embarquée change.
+- **`socket-proxy` tourne sans root** (depuis le 2026-12-08) : utilisateur
+  `haproxy` (99) de l'image + groupe docker de l'hôte (`DOCKER_GID` dans
+  `.env.shared`). Les tmpfs `/run` et `/tmp` sont montés à son nom : sans ça,
+  `Cannot create pidfile /run/haproxy.pid` et redémarrage en boucle. Pendant
+  ce temps Traefik garde ses routes mais ne voit plus aucun changement de
+  conteneur (`Provider error … lookup socket-proxy`).
+- Bruit connu : `missing timeouts for backend 'docker-events'` au démarrage
+  du `socket-proxy`. Voulu par l'image (`timeout server 0` pour le flux
+  d'événements), et ce backend ne reçoit aucun trafic.
 - **Access log** (`${DATA_ROOT}/.traefik/log/`) : seule trace des requêtes WAN,
   403 des filtres LAN compris.

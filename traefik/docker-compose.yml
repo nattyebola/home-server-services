@@ -13,15 +13,24 @@ services:
       - CONTAINERS=1
       - NETWORKS=1
       - LOG_LEVEL=warning
+    # Non-root (2026-12-08) : l'image force `USER root` pour lire le socket
+    # (root:docker, 660). L'utilisateur `haproxy` de l'image (99) + le groupe
+    # docker de l'hôte suffisent : l'entrypoint n'écrit que dans les tmpfs
+    # /tmp et /run (à son nom, plus bas). DOCKER_GID varie d'une machine à l'autre.
+    user: "99:99"
+    group_add:
+      - "${DOCKER_GID:?DOCKER_GID manquant dans .env.shared (getent group docker)}"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /etc/localtime:/etc/localtime:ro
     networks:
       - socket-proxy
     read_only: true
+    # Propriétaire 99 : un tmpfs naît root 755, HAProxy n'y créerait pas son
+    # pidfile (/run) ni sa config rendue (/tmp) sans root.
     tmpfs:
-      - /run
-      - /tmp
+      - /run:uid=99,gid=99,mode=0755
+      - /tmp:uid=99,gid=99,mode=0755
     security_opt:
       - no-new-privileges:true
     cap_drop:

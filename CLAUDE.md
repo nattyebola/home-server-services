@@ -187,7 +187,7 @@ dépend d'un ordonnanceur, d'une file d'attente ou d'un échappement.
 
 ```
 server/
-├── .env.shared(.example)   PUID/PGID/RENDER_GID/DOMAIN/DATA_ROOT/LAN_CIDR/DNS_*
+├── .env.shared(.example)   PUID/PGID/RENDER_GID/DOCKER_GID/DOMAIN/DATA_ROOT/LAN_CIDR/DNS_*
 ├── Makefile                `make help` (défaut), généré depuis les annotations des cibles
 ├── README.md, docs/        doc humaine (une page par thème)
 ├── CLAUDE.md, .claude/     docs/ par domaine + skills/ (changelogs, indexer-quota,

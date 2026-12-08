@@ -455,3 +455,13 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   (2026-11-13, demandé) : `stat-header.html`, `stat-placeholder.html`,
   `tracker-card.html`. `h3.stat-label` neutralise marges et graisse du
   navigateur, rendu identique à l'ancien `<span>`.
+
+## socket-proxy
+
+- **Non-root depuis le 2026-12-08** : `user: "99:99"` + `group_add:
+  ${DOCKER_GID}` (`.env.shared`, `:?` pour échouer net s'il manque). Les
+  tmpfs `/run` et `/tmp` portent `uid=99,gid=99` : l'entrypoint y écrit la
+  config rendue et le pidfile. Ne pas revenir à root pour « simplifier ».
+- Seul conteneur à monter `docker.sock` (`:ro`), sur un réseau `internal`
+  que seul Traefik rejoint. L'avertissement `missing timeouts for backend
+  'docker-events'` vient du modèle de l'image : ne pas le corriger.

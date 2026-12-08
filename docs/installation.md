@@ -94,6 +94,7 @@ cp .env.shared.example .env.shared
 |---|---|
 | `PUID` / `PGID` | uid/gid du propriétaire des fichiers créés (`id`) |
 | `RENDER_GID` | `getent group render` (si GPU) |
+| `DOCKER_GID` | `getent group docker` : le `socket-proxy` lit le socket Docker sans root |
 | `DOMAIN` | votre domaine |
 | `DATA_ROOT` | où vivent les données, idéalement un disque avec de la place |
 | `LAN_CIDR` | plage du réseau local : c'est elle qui restreint les services LAN-only |
