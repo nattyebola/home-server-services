@@ -39,9 +39,15 @@ session (Wayland) — désactiver/réactiver ne recharge pas les modules JS.
   l'option n'existe pas pour les H6008 et H6199 utilisés ici, même firmware à
   jour. Conséquences : il faut Internet, ~1 s par commande, quota ~10 000
   requêtes/jour (l'extension en fait ~4 par ouverture du menu).
-- **Les groupes de l'app (`BaseGroup`) sont masqués** : l'API accepte leur
-  on/off mais `/device/state` répond « devices not exist », l'interrupteur
-  afficherait un état faux.
+- **Les groupes de l'app sont masqués** (tout SKU finissant par `Group`) :
+  l'API accepte leur on/off mais `/device/state` répond « devices not
+  exist », l'interrupteur afficherait un état faux. L'interrupteur « Tout »
+  fait le même travail.
+
+> [!NOTE]
+> Govee a renommé le SKU des groupes `BaseGroup` → `GeneralGroup` (constaté
+> le 2026-12-09) : le groupe « Contrôle du groupe de base » est alors apparu
+> dans le menu. D'où le filtre par suffixe plutôt que par nom exact.
 - **Le menu reste ouvert quand on bascule un interrupteur**
   (`StickySwitchMenuItem`) ; Échap ou un clic à côté le ferme.
 - Noms affichés = noms donnés dans l'app Govee.

@@ -78,9 +78,11 @@ export class GoveeCloud {
     async devices() {
         const {data} = await this._request('GET', '/user/devices');
         return data
-            // Les groupes de l'app (BaseGroup) acceptent un on/off mais n'ont pas
-            // d'état lisible (/device/state répond « devices not exist »).
-            .filter(d => d.sku !== 'BaseGroup' && d.capabilities?.some(c => c.type === ON_OFF))
+            // Les groupes de l'app acceptent un on/off mais n'ont pas d'état
+            // lisible (/device/state répond « devices not exist »). SKU
+            // BaseGroup, renommé GeneralGroup par Govee fin 2026 : on filtre
+            // le suffixe pour survivre au prochain renommage.
+            .filter(d => !/Group$/.test(d.sku) && d.capabilities?.some(c => c.type === ON_OFF))
             .map(d => ({sku: d.sku, device: d.device, name: d.deviceName || d.sku}));
     }
 
