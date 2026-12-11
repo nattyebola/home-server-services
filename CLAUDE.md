@@ -46,8 +46,9 @@ Ne pas proposer d'y revenir sans demande explicite de l'utilisateur.
 
 - **Non-root par conteneur**, pas de daemon Docker rootless : `cap_drop: ALL`
   + `no-new-privileges:true` partout. `cap_add` ciblé **seulement** sur
-  `nextcloud/bdd` et `vpn/transmission-vpn`, justifié en commentaire. N'en ajouter
-  ailleurs qu'avec la même nécessité.
+  `nextcloud/bdd`, `vpn/transmission-vpn` et `ernest/php` (`NET_BIND_SERVICE` :
+  capacité de fichier du binaire FrankenPHP, exec refusé sans elle), justifié
+  en commentaire. N'en ajouter ailleurs qu'avec la même nécessité.
 - **Jamais de socket Docker monté dans un conteneur** (root-équivalent sur
   l'hôte). C'est ce qui a décidé le transport HTTP de clearr et de l'addon Kodi.
 - **Images en `:latest`**, jamais de tag figé ; la reproductibilité passe par
