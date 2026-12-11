@@ -17,6 +17,7 @@ flowchart LR
         Seerr["🔎 Seerr"]
         Nextcloud["☁️ Nextcloud"]
         Komga["📚 Komga"]
+        Ernest["🤖 Ernest"]
     end
 
     subgraph lan["🏠 LAN uniquement"]
@@ -40,6 +41,7 @@ flowchart LR
 | 🔎 | [Seerr](docs/medias.md#seerr) | recherche et demande de films/séries | `seerr.DOMAIN` | public |
 | ☁️ | [Nextcloud](docs/nextcloud.md) | fichiers, agendas, contacts, News | `nextcloud.DOMAIN` | public |
 | 📚 | [Komga](docs/komga.md) | lecture BD / comics / mangas | `komga.DOMAIN` | public |
+| 🤖 | [Ernest](docs/ernest.md) | assistant IA multi-comptes (OpenRouter, sandbox gVisor) | `ernest.DOMAIN` | public |
 | 🧲 | [Transmission](docs/telechargement.md#vpn--transmission) | client torrent derrière VPN | `transmission.DOMAIN` | LAN |
 | 🤖 | [Prowlarr, Sonarr, Radarr](docs/telechargement.md#prowlarr-sonarr-radarr) | indexeurs, suivi et import séries/films | `prowlarr.` `sonarr.` `radarr.DOMAIN` | LAN |
 | 🧹 | [clearr](docs/clearr.md) | supprimer torrent + bibliothèque sans re-téléchargement | `clearr.DOMAIN` | LAN |
@@ -60,6 +62,7 @@ dans [Téléchargement](docs/telechargement.md#le-parcours-dun-téléchargement)
 | 🎬 [Médias](docs/medias.md) | Jellyfin, `.nfo`, Seerr, Kodi |
 | 🧹 [clearr](docs/clearr.md) | suppression propre |
 | 📚 [Komga](docs/komga.md) | BD lues directement depuis les données seedées |
+| 🤖 [Ernest](docs/ernest.md) | assistant IA : clone dédié, surcouche, premier compte, mise à jour |
 | ☁️ [Nextcloud](docs/nextcloud.md) | services, `occ`, flux News |
 | 💾 [Sauvegarde](docs/sauvegarde.md) | ce qui est sauvegardé, restauration |
 | 🩺 [Dépannage](docs/depannage.md) | du symptôme à la cause, pièges Docker, WSL2 |

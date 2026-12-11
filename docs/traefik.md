@@ -22,6 +22,7 @@ conteneurs :
 | seerr | `seerr.` | | ✅ | ✅ | ✅ | |
 | komga | `komga.` | | ✅ | ✅ | ✅ | |
 | nextcloud | `nextcloud.` | | | ❌ *(voir plus bas)* | ✅ | |
+| ernest | `ernest.` | | ✅ | ❌ `noindex` seul *(voir plus bas)* | ✅ | |
 | transmission | `transmission.` | ✅ `transmission-lan-only@file` | | ✅ | ✅ | |
 | prowlarr / sonarr / radarr | `<nom>.` | ✅ `<nom>-lan-only@file` | | ✅ | ✅ | |
 | clearr | `clearr.` | ✅ `clearr-lan-only@file` | | ✅ | ✅ | ✅ |
@@ -30,6 +31,7 @@ conteneurs :
 |---|---|---|
 | `hsts` | labels du conteneur `traefik` | `max-age` 180 jours, `includeSubDomains` posé **sur chaque service** : un favori vers `jellyfin.` qui ne charge jamais le domaine nu est protégé quand même |
 | `security-headers` | labels du conteneur `traefik` | `X-Robots-Tag: noindex, nofollow, noarchive` (ni moteurs ni crawlers IA), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` |
+| `noindex` | labels du conteneur `traefik` | le seul `X-Robots-Tag` de `security-headers` (même valeur, à garder alignée), pour Ernest |
 | `rate-limit` | labels du conteneur `traefik` | 50 req/s en moyenne, rafale 100, par IP. Seul rempart anti-force-brute de Komga, qui ne verrouille aucun compte |
 | `compress` | labels du conteneur `traefik` | gzip/brotli/zstd des réponses texte (HTML, CSS, JS, JSON, SVG), jamais des images. Sur les backends qui ne compressent pas eux-mêmes : clearr (1,7 Mo → 40 Ko) et le dashboard (28 → 5 Ko) |
 | `<service>-lan-only` (un par service : prowlarr, sonarr, radarr, clearr, transmission) | `traefik/dynamic/lan-only.yml` (provider `file`) | `ipAllowList` sur `LAN_CIDR` |
@@ -43,6 +45,11 @@ un compose file.
 > en égalité stricte (`noindex,nofollow`, `sameorigin`), et ceux de
 > `security-headers` le faisaient échouer. Ses en-têtes viennent du
 > `nginx.conf` officiel, voir [Nextcloud](nextcloud.md).
+>
+> **Ernest n'a pas `security-headers` non plus**, mais `noindex`. Avec
+> `Referrer-Policy: no-referrer`, le navigateur envoie `Origin: null` sur
+> tout POST, et la protection CSRF d'Ernest lit `Origin` : le login
+> échouerait. Voir [Ernest](ernest.md).
 
 **En-têtes à nom « alias » supprimés** (`global.aliasHeadersStrategy: delete`
 dans `traefik.yml`, 2026-11-13) : un en-tête comme `X_Forwarded_For` est lu

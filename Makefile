@@ -4,7 +4,11 @@
 NETWORK := traefik-public
 # Réseau à part pour clearr et le proxy RPC Transmission — voir la cible `network`.
 RESTRICTED_NETWORK := traefik-restricted
-STACKS := traefik jellyfin nextcloud vpn arr seerr komga
+# Réseau à part pour Ernest, avec Traefik seul — voir la cible `network`.
+# Sous-réseau FIXE : c'est le TRUSTED_PROXIES d'ernest/.env (même valeur).
+ERNEST_NETWORK := traefik-ernest
+ERNEST_SUBNET := 172.31.254.0/28
+STACKS := traefik jellyfin nextcloud vpn arr seerr komga ernest
 
 # Stacks parcourues par `update-all`. traefik y est EN DERNIER : sa mise à jour
 # coupe brièvement le reverse proxy (accepté explicitement le 2026-08-29), donc
@@ -95,6 +99,10 @@ network: ## — crée les réseaux Traefik s'ils manquent (prérequis de tout `u
 	@# réellement atteignables depuis Internet — ce qui court-circuitait
 	@# entièrement les middlewares LAN-only.
 	@docker network inspect $(RESTRICTED_NETWORK) >/dev/null 2>&1 || docker network create $(RESTRICTED_NETWORK)
+	@# Ernest croit le X-Forwarded-For de tout ce réseau (throttling de son
+	@# login) : il n'y a donc que Traefik et ernest-php dessus, et son
+	@# sous-réseau est fixé pour pouvoir l'écrire dans ernest/.env.
+	@docker network inspect $(ERNEST_NETWORK) >/dev/null 2>&1 || docker network create --subnet $(ERNEST_SUBNET) $(ERNEST_NETWORK)
 
 # .env.shared is the single source of truth for PUID/PGID/RENDER_GID/DOMAIN/DATA_ROOT,
 # used by every stack. docker compose never reads it unless told to, so up/down/config/logs

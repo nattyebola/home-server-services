@@ -1,0 +1,126 @@
+[← Accueil](../README.md) · **Ernest**
+
+# 🤖 Ernest : assistant IA
+
+Assistant IA multi-comptes sur `ernest.<DOMAIN>` (public), issu de
+[nattyebola/ernest-harness](https://github.com/nattyebola/ernest-harness).
+Il répond avec du texte, des cartes, des schémas et des graphiques. Les
+commandes du modèle tournent dans une sandbox gVisor sans réseau. Les modèles
+passent par OpenRouter. Pas d'Ollama ici.
+
+La doc de l'appli elle-même vit dans le harness (`docs/` du clone) ; cette
+page ne couvre que son intégration au serveur.
+
+## Comment c'est monté
+
+```mermaid
+flowchart LR
+    Internet(("🌍")) -->|"443"| Traefik["🚦 Traefik"]
+    Traefik -->|"traefik-ernest<br>(Traefik + php seuls)"| PHP["php<br>FrankenPHP + Mercure"]
+    PHP --- PG[("postgres")]
+    PHP --- VK[("valkey")]
+    W["worker"] --- PG
+    W --- VK
+    W -->|"OpenRouter"| Internet
+    PHP & W -->|"réseau interne"| SB["sandbox<br>gVisor, sans Internet"]
+```
+
+| Élément | Où |
+|---|---|
+| Code (build des images) | clone dédié, `HARNESS_DIR` dans `ernest/.env` |
+| Secrets de l'appli | `$HARNESS_DIR/secrets/` (créés par `bin/secrets`) |
+| Clé OpenRouter, User-Agent Wikimedia | `$HARNESS_DIR/.env.local` |
+| Base, fichiers des comptes, `var/` | `${DATA_ROOT}/.ernest/{postgres,workspace,var}` |
+| Compose | `ernest/docker-compose.yml` inclut celui du harness + `ernest/surcouche.yml` |
+
+- **Pas d'image publiée** : `make up STACK=ernest` construit `ernest-php-prod`
+  et `ernest-sandbox` depuis le clone. Jamais depuis un checkout de
+  développement : ses modifications en cours partiraient en prod.
+- **`include` + surcouche**, pas de copie du compose du harness. La surcouche
+  ajoute ce qu'exige le dépôt (`cap_drop`, `/etc/localtime`, non-root,
+  données sous `DATA_ROOT`) et les labels Traefik.
+- **Versions figées, par exception** : postgres et valkey gardent les tags
+  du harness. Postgres qui change de majeur = dump + réimport à la main.
+- **Réseau `traefik-ernest`**, créé par `make network` avec un sous-réseau
+  fixe (`ERNEST_SUBNET` du Makefile = `TRUSTED_PROXIES` de `ernest/.env`).
+  Symfony croit le `X-Forwarded-For` de ce sous-réseau, qui sert au
+  throttling du login : seuls Traefik et php y vivent (contrôlé par
+  `make check-isolation`).
+
+## Installation
+
+```bash
+git clone https://github.com/nattyebola/ernest-harness.git "$DATA_ROOT/.ernest/harness"
+"$DATA_ROOT/.ernest/harness/bin/secrets"
+cp ernest/.env.example ernest/.env   # HARNESS_DIR = le clone
+```
+
+Dans `$HARNESS_DIR/.env.local` (permissions 600) : `OPENROUTER_API_KEY=…`
+et `WIKIMEDIA_USER_AGENT=…`. Prérequis hôte : gVisor (`runsc`) déclaré comme
+runtime Docker.
+
+```bash
+make network
+make up STACK=traefik     # rejoint traefik-ernest (coupure de quelques secondes)
+make up STACK=ernest
+docker exec ernest-php-1 bin/console doctrine:migrations:migrate -n
+docker restart ernest-worker-1   # il boucle tant que les migrations manquent
+```
+
+### Premier compte
+
+```bash
+docker exec -it ernest-php-1 bin/console app:user:create vous@exemple.fr --admin --locale=fr --timezone=Europe/Paris
+```
+
+Mot de passe demandé sans écho (12 caractères minimum). Puis, en admin :
+
+1. **Administration › Connecteurs** : ajouter un connecteur OpenRouter ;
+   modèle et fournisseur sur la page **OpenRouter**.
+2. **Utilisateurs › le compte › Modèles autorisés** : les modèles payants
+   sont refusés par défaut, admin compris.
+3. Les comptes suivants se créent dans **Administration › Utilisateurs**.
+
+## Mettre à jour
+
+Hors de `make update-all` : une mise à jour, c'est du code, pas une image.
+Sans tour en cours (recréer le worker coupe une réponse en cours) :
+
+```bash
+git -C "$HARNESS_DIR" pull --ff-only
+make up STACK=ernest      # reconstruit les images si le code a changé
+docker exec ernest-php-1 bin/console doctrine:migrations:migrate -n
+```
+
+> [!WARNING]
+> Avant la 1.0, une mise à jour d'Ernest peut changer ses formats et perdre
+> des conversations (avertissement du harness).
+
+## Middlewares Traefik
+
+`rate-limit@docker,noindex@docker,hsts@docker`. **Pas
+`security-headers@docker`** : son `Referrer-Policy: no-referrer` fait
+envoyer `Origin: null` sur tout POST, et la protection CSRF d'Ernest lit
+l'en-tête `Origin` (le login échouerait). Ernest pose lui-même
+X-Frame-Options, nosniff, Referrer-Policy et CSP. `noindex@docker` ajoute le
+seul `X-Robots-Tag`, qu'Ernest n'envoie pas en prod. Pas de `compress` :
+Caddy compresse déjà.
+
+## Pièges connus
+
+- **FrankenPHP sous `cap_drop: ALL` : « Operation not permitted »**. Son
+  binaire porte `cap_net_bind_service=ep` : sans cette capacité, le noyau
+  refuse l'exec. D'où `cap_add: NET_BIND_SERVICE` sur php seul.
+- **Chemin relatif dans la surcouche = relatif au clone**, pas à `ernest/`
+  (le premier fichier de l'include fixe le dossier du projet). Et une chaîne
+  opaque comme `security_opt: seccomp=./…` n'est pas résolue du tout :
+  Docker la lit dans `ernest/`. Chemins absolus, et `!override` pour
+  remplacer une liste.
+- **Noms d'images du harness** (`harness-php-prod`, `harness-sandbox`) :
+  partagés avec une instance de dev sur la même machine. La surcouche les
+  renomme, sinon un build de prod écraserait celui de dev.
+- **`ernest/.env` absent** : `compose config` échoue (le chemin de l'include
+  en vient). Le dashboard ignore alors la stack au lieu de planter.
+- **Rate-limit** : la page de login fait 60 requêtes au premier chargement
+  (burst de 100, mesuré le 2026-12-11). Une page de conversation très
+  chargée n'a pas été mesurée : un 429 viendrait de là.

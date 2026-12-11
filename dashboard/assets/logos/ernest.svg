@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Ernest : tête de robot, en écho au favicon 🤖 de l'appli. -->
+  <line x1="64" y1="10" x2="64" y2="30" stroke="#5b6b7f" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="64" cy="10" r="8" fill="#e5534b"/>
+  <rect x="8" y="52" width="12" height="32" rx="5" fill="#5b6b7f"/>
+  <rect x="108" y="52" width="12" height="32" rx="5" fill="#5b6b7f"/>
+  <rect x="18" y="30" width="92" height="80" rx="20" fill="#8fa3b8"/>
+  <rect x="30" y="44" width="68" height="40" rx="12" fill="#243447"/>
+  <circle cx="49" cy="64" r="9" fill="#5fd3f3"/>
+  <circle cx="79" cy="64" r="9" fill="#5fd3f3"/>
+  <rect x="46" y="92" width="36" height="8" rx="4" fill="#243447"/>
+</svg>

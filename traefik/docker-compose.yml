@@ -104,6 +104,9 @@ services:
         # reste à sens unique : Jellyfin ne peut pas joindre les arr en retour.
         aliases:
           - jellyfin.${DOMAIN}
+      # Ernest seul (voir la cible `network` du Makefile) : son X-Forwarded-For
+      # n'est cru que depuis ce réseau.
+      traefik-ernest: {}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8082/ping"]
       interval: 30s
@@ -132,6 +135,11 @@ services:
       - "traefik.http.middlewares.security-headers.headers.frameDeny=true"
       - "traefik.http.middlewares.security-headers.headers.contentTypeNosniff=true"
       - "traefik.http.middlewares.security-headers.headers.referrerPolicy=no-referrer"
+      # Le seul X-Robots-Tag de security-headers (MÊME valeur, à garder
+      # alignée), pour un service qui pose ses autres en-têtes lui-même et
+      # que security-headers casserait : Ernest, dont la protection CSRF lit
+      # l'en-tête Origin, envoyé `null` sur un POST sous `no-referrer`.
+      - "traefik.http.middlewares.noindex.headers.customResponseHeaders.X-Robots-Tag=noindex, nofollow, noarchive"
       # Anti-bruteforce léger pour Jellyfin/Seerr (Nextcloud a le sien
       # intégré) — limite par IP source, pas un vrai ban après échecs
       # d'authentification (Traefik seul ne sait pas inspecter les codes
@@ -209,4 +217,6 @@ networks:
   # Services que Traefik doit joindre mais qui n'ont rien à faire au contact
   # des services exposés au WAN — voir la cible `network` du Makefile.
   traefik-restricted:
+    external: true
+  traefik-ernest:
     external: true

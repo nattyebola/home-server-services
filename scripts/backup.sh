@@ -37,7 +37,7 @@ export RESTIC_PASSWORD_FILE
 
 # Toutes les stacks du Makefile (STACKS) : komga y manquait, son digest
 # n'apparaissait donc pas dans le manifeste d'images.
-STACKS="traefik jellyfin nextcloud vpn arr seerr komga"
+STACKS="traefik jellyfin nextcloud vpn arr seerr komga ernest"
 
 compose_for() {
 	local stack="$1"; shift

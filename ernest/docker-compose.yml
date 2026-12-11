@@ -1,0 +1,19 @@
+# Ernest (https://github.com/nattyebola/ernest-harness) : assistant IA
+# multi-comptes, exposé au WAN sur ernest.${DOMAIN}. Doc : docs/ernest.md.
+#
+# Pas d'image publiée : le code est construit depuis un clone dédié
+# (HARNESS_DIR, dans ernest/.env), jamais depuis un checkout de développement.
+# Ce fichier n'a pas de services à lui : il INCLUT le compose du harness, sa
+# variante « derrière un proxy », puis notre surcouche, fusionnés dans cet
+# ordre (mêmes règles que plusieurs -f). Un service ne peut pas être redéfini
+# ici en plus d'un include (compose refuse le conflit) : tout ce qu'on change
+# va dans surcouche.yml.
+#
+# Dérogation assumée à `:latest` (2026-12-11) : postgres et valkey gardent les
+# versions figées du harness, qui les monte avec son propre code. Postgres
+# change de majeur = dump + réimport à la main, comme Nextcloud.
+include:
+  - path:
+      - ${HARNESS_DIR}/compose.yaml
+      - ${HARNESS_DIR}/compose.proxy.yaml
+      - ./surcouche.yml

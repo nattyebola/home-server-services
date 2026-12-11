@@ -55,7 +55,13 @@ Ne pas proposer d'y revenir sans demande explicite de l'utilisateur.
   (2026-09-29) : `traefik:v3`** (un majeur casse la config) **et
   `postgres:18-alpine`** (un majeur ne relit pas le répertoire de données :
   dump + réimport à la main, fin de vie 11/2030 ; 15 → 18 le 2026-11-13,
-  marche dans `docs/nextcloud.md`).
+  marche dans `docs/nextcloud.md`). **Exception `ernest/`** (2026-12-11) :
+  postgres/valkey aux tags figés du harness, inclus tels quels.
+- **Ernest = `include` du compose du harness (clone dédié, `HARNESS_DIR`) +
+  `ernest/surcouche.yml`** : jamais de copie du compose, jamais le checkout
+  de dev. Réseau `traefik-ernest` à sous-réseau fixe (= `TRUSTED_PROXIES`),
+  Traefik et php seuls. Pas `security-headers@docker` (CSRF sur `Origin`),
+  `noindex@docker` à la place. Détail : `docs/ernest.md`.
 - **Arr : `authenticationRequired: disabledForLocalAddresses`** (2026-11-16),
   pas de login depuis le LAN. Tient **parce que** arr et clearr n'ont aucun
   réseau commun avec un service exposé : ni `traefik-public` (Jellyfin via
@@ -201,7 +207,7 @@ server/
 │                           askpass.sh (sudo sans terminal : fenêtre GNOME),
 │                           wan-audit.py (ce qui a réussi depuis le WAN),
 │                           check-isolation.sh
-├── traefik/ jellyfin/ nextcloud/ vpn/ arr/ seerr/ komga/   une stack par dossier
+├── traefik/ jellyfin/ nextcloud/ vpn/ arr/ seerr/ komga/ ernest/   une stack par dossier
 │   └── arr/{clearr,profiles,cross-seed,scripts}/
 ├── dashboard/              templates/ + assets/ ; html/ généré
 ├── kodi/, gnome/, steam-tv/ postes clients (addon Kodi, extension GNOME Govee,

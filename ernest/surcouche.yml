@@ -1,0 +1,101 @@
+# Surcouche du dépôt sur le compose du harness (voir docker-compose.yml) :
+# ce qui le met aux règles de CLAUDE.md et le route par Traefik. Fusion à la
+# manière de plusieurs -f : un volume remplace celui de même cible, une
+# liste de labels s'ajoute.
+#
+# Les chemins relatifs se résolvent dans HARNESS_DIR (le premier fichier de
+# l'include), pas ici : n'utiliser que des chemins absolus (${DATA_ROOT}…).
+# Données sous ${DATA_ROOT}/.ernest/, hors du clone : un `git clean` dans
+# HARNESS_DIR ne peut pas les toucher.
+services:
+  php:
+    # Nom propre à cette stack : le harness nomme ses images harness-php-prod
+    # et harness-sandbox, celles de l'instance de développement qui tourne sur
+    # la même machine. Un build ici écraserait le sien.
+    image: ernest-php-prod
+    build:
+      args:
+        # Propriétaire des fichiers écrits dans var/ et workspace/.
+        UID: ${PUID}
+        GID: ${PGID}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Exception au `cap_drop: ALL` sec, même nécessité que nextcloud/bdd :
+    # l'image FrankenPHP pose `cap_net_bind_service=ep` sur son binaire, et le
+    # noyau refuse alors de l'exécuter (« Operation not permitted ») si la
+    # capacité manque. Il n'écoute pourtant que 8080 ici (SERVER_NAME vide).
+    cap_add:
+      - NET_BIND_SERVICE
+    volumes:
+      - ${DATA_ROOT}/.ernest/var:/app/var
+      - ${DATA_ROOT}/.ernest/workspace:/app/workspace
+      - /etc/localtime:/etc/localtime:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ernest.rule=Host(`ernest.${DOMAIN}`)"
+      - "traefik.http.routers.ernest.entrypoints=websecure"
+      - "traefik.http.routers.ernest.tls.certresolver=letsencrypt"
+      # PAS security-headers@docker (exception comme nextcloud) : son
+      # `Referrer-Policy: no-referrer` fait envoyer `Origin: null` sur tout
+      # POST, et la protection CSRF d'Ernest repose sur l'en-tête Origin (le
+      # login échouerait). Ernest pose lui-même X-Frame-Options, nosniff,
+      # Referrer-Policy et CSP, mais aucun X-Robots-Tag en prod (Symfony ne le
+      # met qu'en debug) : noindex@docker, son seul X-Robots-Tag. Pas de
+      # compress@docker : Caddy compresse déjà (zstd, br, gzip).
+      - "traefik.http.routers.ernest.middlewares=rate-limit@docker,noindex@docker,hsts@docker"
+      - "traefik.http.services.ernest.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik-ernest"
+
+  worker:
+    image: ernest-php-prod
+    volumes:
+      - ${DATA_ROOT}/.ernest/var:/app/var
+      - ${DATA_ROOT}/.ernest/workspace:/app/workspace
+      - /etc/localtime:/etc/localtime:ro
+
+  sandbox:
+    image: ernest-sandbox
+    build:
+      args:
+        UID: ${PUID}
+        GID: ${PGID}
+    # `seccomp=./sandbox/…` du harness est une chaîne opaque, que compose ne
+    # résout pas comme un chemin : Docker la lirait dans ernest/. Chemin
+    # absolu, et `!override` car une liste fusionnée garderait l'ancienne.
+    security_opt: !override
+      - no-new-privileges:true
+      - seccomp=${HARNESS_DIR}/sandbox/seccomp.json
+    volumes:
+      - ${DATA_ROOT}/.ernest/workspace:/workspace
+      - /etc/localtime:/etc/localtime:ro
+
+  postgres:
+    # Non-root sans cap_add : l'image officielle tourne sous n'importe quel
+    # uid si le dossier de données lui appartient (créé par `make up`), sans
+    # le chown ni la bascule root → postgres de son entrypoint.
+    user: "${PUID}:${PGID}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      # Le parent de PGDATA (/var/lib/postgresql/<majeur>/docker), comme
+      # nextcloud/bdd : remplace le volume nommé postgres_data du harness.
+      - ${DATA_ROOT}/.ernest/postgres:/var/lib/postgresql
+      - /etc/localtime:/etc/localtime:ro
+
+  valkey:
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+
+networks:
+  # Le réseau du proxy de compose.proxy.yaml : traefik-ernest, où ne vivent
+  # que Traefik et php (créé par `make network`, sous-réseau fixe pour
+  # TRUSTED_PROXIES). Pas traefik-public : Jellyfin, Seerr et Nextcloud,
+  # exposés au WAN, y joindraient php:8080 en direct avec un X-Forwarded-For
+  # forgé, et php les joindrait en retour.
+  proxy:
+    name: traefik-ernest
+    external: true

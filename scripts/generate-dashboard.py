@@ -38,7 +38,7 @@ TEMPLATES_DIR = DASHBOARD_DIR / "templates"
 ASSETS_SRC = DASHBOARD_DIR / "assets"
 OUT_DIR = DASHBOARD_DIR / "html"
 
-STACKS = ["jellyfin", "nextcloud", "vpn", "arr", "seerr", "komga"]
+STACKS = ["jellyfin", "nextcloud", "vpn", "arr", "seerr", "komga", "ernest"]
 
 # nom affiché + logo (dashboard/assets/logos/*.svg) par "stack/service"
 DISPLAY_NAME = {
@@ -51,6 +51,7 @@ DISPLAY_NAME = {
     "arr/clearr": "clearr",
     "seerr/seerr": "Seerr",
     "komga/komga": "Komga",
+    "ernest/php": "Ernest",
 }
 LOGO_FILE = {
     "jellyfin/jellyfin": "jellyfin.svg",
@@ -62,6 +63,7 @@ LOGO_FILE = {
     "arr/clearr": "clearr.png",
     "seerr/seerr": "seerr.svg",
     "komga/komga": "komga.svg",
+    "ernest/php": "ernest.svg",
 }
 # chemin d'une image réelle (200, Content-Type image/*) servie par chaque
 # service LAN-only, utilisée par dashboard.js pour détecter un blocage
@@ -95,6 +97,7 @@ PROBE_PATH = {
     "arr/radarr": SERVARR_PROBE,
 }
 
+INCLUDE_RE = re.compile(r"^include:", re.MULTILINE)
 RULE_KEY_RE = re.compile(r"^traefik\.http\.routers\.([^.]+)\.rule$")
 HOST_RE = re.compile(r"Host\(`([^`]+)`\)")
 
@@ -238,11 +241,19 @@ def docker_compose_config(stack):
     stack_env = REPO_ROOT / stack / ".env"
     if stack_env.exists():
         args += ["--env-file", str(stack_env)]
-    args += ["-f", str(REPO_ROOT / stack / "docker-compose.yml")]
+    compose_file = REPO_ROOT / stack / "docker-compose.yml"
+    args += ["-f", str(compose_file)]
     override = REPO_ROOT / stack / "docker-compose.override.yml"
     if override.exists():
         args += ["-f", str(override)]
     args += ["config", "--format", "json"]
+    if not stack_env.exists() and INCLUDE_RE.search(compose_file.read_text()):
+        # Stack non configurée qui INCLUT un compose hors du dépôt (ernest :
+        # `${HARNESS_DIR}/compose.yaml`, chemin donné par son .env) : même
+        # `--no-interpolate` échoue sur le chemin littéral, et ferait tomber
+        # toute la page sur une installation neuve. Rien à lister : le code
+        # n'est même pas cloné. Absente de la page, comme non déployée.
+        return {}
     if not stack_env.exists() and (REPO_ROOT / stack / ".env.example").exists():
         # Stack jamais configurée sur cet hôte : son `env_file: .env` manquant
         # fait échouer `config` (nextcloud, 2026-10-08), donc le dashboard

@@ -9,7 +9,7 @@
 #   1. Internet -> IP publique de la maison : seuls 22/80/443 répondent.
 #   2. Internet -> vhosts LAN-only : 403, même avec un X-Forwarded-For forgé.
 #   3. Internet -> IP de sortie AirVPN : seul le port pair BitTorrent répond.
-#   4. Conteneurs exposés (client BitTorrent, webproxy, services WAN) ->
+#   4. Conteneurs exposés (client BitTorrent, webproxy, services WAN, Ernest) ->
 #      arr et clearr : aucune connexion possible, sur aucune de leurs IP.
 #      Seule exception : seerr -> sonarr/radarr par leur IP sur seerr-arr.
 #
@@ -112,7 +112,9 @@ for spec in "$VPN:vpn-transmission-proxy-1:vpn_vpn-internal:8080" \
             "nextcloud-app-1:nextcloud-bdd-1:nextcloud_default:5432" \
             "komga-komga-1:traefik-traefik-1:traefik-public:8443" \
             "traefik-dashboard-1:traefik-traefik-1:traefik-public:8443" \
-            "seerr-seerr-1:arr-sonarr-1:arr_seerr-arr:8989"; do
+            "seerr-seerr-1:arr-sonarr-1:arr_seerr-arr:8989" \
+            "ernest-php-1:traefik-traefik-1:traefik-ernest:8443" \
+            "ernest-worker-1:ernest-postgres-1:ernest_default:5432"; do
   IFS=: read -r src wit net port <<<"$spec"
   # Le VPN est la sonde elle-même : déjà exigé plus haut (sortie 2), jamais sauté.
   if ! running "$src"; then skip "$src (source)"; continue; fi
@@ -129,6 +131,13 @@ for spec in "$VPN:vpn-transmission-proxy-1:vpn_vpn-internal:8080" \
     res fermé "$(probe "$src" "${a%:*}" "${a#*:}")" "$src -> ${t%@*} $a"
   done
 done
+# Ernest croit le X-Forwarded-For de tout le sous-réseau traefik-ernest
+# (TRUSTED_PROXIES, throttling de son login) : seuls Traefik et php y vivent.
+if running ernest-php-1; then
+  res "ernest-php-1 traefik-traefik-1" \
+    "$(docker network inspect traefik-ernest -f '{{range .Containers}}{{.Name}} {{end}}' | tr ' ' '\n' | sort | xargs)" \
+    "membres de traefik-ernest"
+else skip "membres de traefik-ernest"; fi
 # Le conteneur VPN joint l'hôte par sa passerelle Docker : Traefik doit l'y
 # traiter en inconnu (IP hors LAN_CIDR).
 GW=$(docker exec "$VPN" ip route | awk '/^default/{print $3}')
