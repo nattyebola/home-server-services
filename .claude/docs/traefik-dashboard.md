@@ -56,6 +56,19 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   pas ; aucun backend n'en émet (vérifié le 2026-12-11). Tester h3 : le
   `curl` de l'hôte n'a pas HTTP/3, passer par un navigateur
   (`performance.getEntriesByType('navigation')[0].nextHopProtocol`).
+- **TLS 1.3 + ML-KEM seulement** (2026-12-11, `traefik/dynamic/tls.yml`,
+  versionné par exception dans `.gitignore`, + `serversTransport` statique
+  dans `traefik.yml`). Choix de l'utilisateur, en connaissance de cause :
+  **GnuTLS d'Ubuntu n'a pas ML-KEM**, donc GNOME Online Accounts → Nextcloud
+  et un client GnuTLS du LAN (via la box) sont cassés ; « si ça exclut des
+  bots, c'est gagnant ». Ne pas proposer de rouvrir `X25519` sans demande.
+  Vérifié : arr → Jellyfin (test de notification), conteneurs OpenSSL 3.5,
+  curl de l'hôte (OpenSSL 4). Un client refusé ne laisse **aucune trace** dans
+  l'access log (échec avant HTTP). Diagnostiquer un client : capture des
+  ClientHello dans le netns de Traefik (`docker run --net
+  container:traefik-traefik-1 --cap-add NET_RAW alpine` + tcpdump, sans
+  filtre de taille : GRO agrège les segments), groupe `0x11ec` =
+  X25519MLKEM768.
 - **`global.aliasHeadersStrategy: delete`** (`traefik.yml`, 2026-11-13) :
   supprime les en-têtes dont le nom est un alias d'un autre (`_` ou `.` à la
   place d'un `-`), lus comme le vrai par PHP/nginx/WSGI → `X-Forwarded-*`

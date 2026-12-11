@@ -100,6 +100,39 @@ sans jamais accepter.
 > session web ouverte avec un mot de passe volé ne ressort que si elle vient
 > d'un préfixe inconnu.
 
+## TLS : 1.3 et post-quantique uniquement
+
+Depuis le 2026-12-11, Traefik n'accepte que **TLS 1.3 avec un échange de clés
+hybride post-quantique** (ML-KEM : `X25519MLKEM768`, `SecP256r1MLKEM768`,
+`SecP384r1MLKEM1024`). Ça protège du « harvest now, decrypt later » : un
+trafic enregistré aujourd'hui ne sera pas déchiffrable demain.
+
+| Réglage | Où | Effet |
+|---|---|---|
+| `tls.options.default` | `traefik/dynamic/tls.yml` (versionné, chargé à chaud) | tous les routeurs |
+| `serversTransport` | `traefik/traefik.yml` (statique : `make restart STACK=traefik`) | Traefik → backends ; sans effet réel (backends en HTTP), fait taire l'avertissement |
+
+| Client | Passe ? |
+|---|---|
+| Navigateurs à jour (Firefox, Chrome, Safari récents) | oui |
+| OpenSSL ≥ 3.5 : `curl` de l'hôte, Sonarr/Radarr → Jellyfin, Seerr, clearr, cross-seed | oui |
+| **GnuTLS** (Ubuntu 26.10 : compilé sans ML-KEM) : GNOME Online Accounts, Evolution, `gio`, Nautilus en WebDAV | **non**, choix assumé |
+| OpenSSL < 3.5, scripts anciens, la plupart des bots et scanners | non, voulu |
+
+> [!WARNING]
+> Un client refusé ne voit qu'un échec de poignée de main
+> (`Handshake failed`, `alert handshake failure`, `curl: (35)`), sans rien
+> dans le journal d'accès de Traefik. Pas de repli possible : rouvrir
+> l'échange classique (`X25519`) se fait dans `tls.yml`, pour tous les
+> routeurs, ou par une option TLS dédiée sur le routeur concerné.
+
+Vérifier :
+
+```bash
+echo | openssl s_client -connect nextcloud.DOMAIN:443 2>/dev/null | grep "Negotiated TLS1.3 group"   # X25519MLKEM768
+curl -s -o /dev/null -w '%{http_code}\n' --curves X25519:P-256 https://nextcloud.DOMAIN/            # 000 = refusé
+```
+
 ## HTTP/3 et Early Hints
 
 Depuis le 2026-12-11, `websecure` parle aussi **HTTP/3** (QUIC, port 443 en
@@ -249,6 +282,9 @@ Un tunnel « Dégradé » qui le reste après un redémarrage : voir
 
 ## Pièges connus
 
+- **Un client non navigateur ne se connecte plus** (`Handshake failed`) :
+  il n'a pas ML-KEM (GnuTLS, OpenSSL < 3.5). Voir
+  [TLS](#tls--13-et-post-quantique-uniquement).
 - **HTTP/3 en LAN mais pas en WAN** : 443/udp non redirigé par la box. Le
   navigateur retombe en HTTP/2 sans rien signaler.
 

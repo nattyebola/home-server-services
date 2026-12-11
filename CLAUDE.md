@@ -79,6 +79,9 @@ Ne pas proposer d'y revenir sans demande explicite de l'utilisateur.
 - **Montages propres à la machine** : `docker-compose.override.yml` gitignoré
   + `.example` versionné, jamais dans le compose de base. Toute évolution
   structurelle d'un override se reporte dans son `.example`.
+- **TLS 1.3 + ML-KEM seulement** (`traefik/dynamic/tls.yml`, 2026-12-11) :
+  GnuTLS (GNOME Online Accounts) et les bots refusés, choix assumé. Ne pas
+  rouvrir `X25519` sans demande. Détail : `.claude/docs/traefik-dashboard.md`.
 - **Timezone** : bind-mount `/etc/localtime:/etc/localtime:ro` sur tout
   nouveau service, pas `TZ=`.
 - **Logs** : `max-size` **et** `max-file: "3"` ensemble, jamais `max-size` seul.
