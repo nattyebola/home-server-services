@@ -9,7 +9,8 @@ incrémental et dédupliqué, **8 snapshots hebdomadaires** (~2 mois), dans
 ```mermaid
 flowchart LR
     subgraph src["Ce qui est sauvegardé"]
-        Dump["dump pg_dump<br>Nextcloud"]
+        Dump["dump pg_dump<br>Nextcloud, Ernest"]
+        Ern["Ernest : clone (secrets),<br>workspace, var"]
         Web["webroot Nextcloud"]
         Cfg["configs jellyfin, arr,<br>seerr, komga, transmission"]
         Env[".env de chaque stack,<br>.env.shared, fichiers secrets"]
@@ -29,6 +30,7 @@ flowchart LR
 | Tous les `.env` (collectés par boucle sur les stacks, un nouveau est couvert d'office), `.env.shared` | `nextcloud.log`, `audit.log`, `transmission.log` |
 | `arr/profiles/prowlarr-indexers.json`, les `docker-compose.override.yml`, `vpn/custom/` (config OpenVPN) | |
 | **Manifeste des digests d'images** : les tags étant `:latest`, c'est lui qui dit quelle version tournait | |
+| Ernest : base `app` et ses rôles (même méthode que Nextcloud), `${DATA_ROOT}/.ernest` (clone avec `secrets/` et `.env.local`, fichiers des comptes, `var/`) | `.ernest/postgres` : données vivantes, couvertes par le dump |
 
 **Critère de tri** : ce qui change chaque semaine coûte à chaque snapshot, le
 reste est dédupliqué et ne coûte qu'une fois.

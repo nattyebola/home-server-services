@@ -191,6 +191,28 @@ else
 	echo "     (dump introuvable dans ce snapshot — vérifier .staging/)"
 fi
 echo
+# Ernest (2026-12-11) : clone du harness (code, secrets/, .env.local), workspace
+# et var/ par rsync ; la base par son dump, le dossier postgres n'étant pas
+# sauvegardé. Le cluster neuf naît avec la base `app` et le rôle `harness`
+# (POSTGRES_DB + postgres/initdb du harness, mots de passe lus dans les
+# secrets restaurés) : supprimer `app` avant l'import en --create.
+if [ -d "${TARGET}${SRC_DATA}/.ernest" ]; then
+	echo "3b. Ernest — clone, fichiers, puis base :"
+	echo "     make down STACK=ernest"
+	echo "     mkdir -p ${DATA_ROOT}/.ernest/postgres && rsync -a --exclude /postgres ${TARGET}${SRC_DATA}/.ernest/ ${DATA_ROOT}/.ernest/"
+	echo "   HARNESS_DIR de ernest/.env = ${DATA_ROOT}/.ernest/harness. Démarrer postgres SEUL :"
+	echo "     make rebuild STACK=ernest SERVICE=postgres"
+	echo "     until docker exec ernest-postgres-1 sh -c 'pg_isready -h 127.0.0.1 -U \"\$POSTGRES_USER\"' >/dev/null 2>&1; do sleep 2; done"
+	if [ -n "$staging" ] && [ -f "$staging/ernest-db.sql" ]; then
+		echo "     docker exec ernest-postgres-1 sh -c 'dropdb -U \"\$POSTGRES_USER\" --if-exists \"\$POSTGRES_DB\"'"
+		echo "   Rôles (« already exists » attendu pour app et harness), puis base :"
+		echo "     docker exec -i ernest-postgres-1 sh -c 'psql -U \"\$POSTGRES_USER\" -d postgres' < $staging/ernest-roles.sql"
+		echo "     docker exec -i ernest-postgres-1 sh -c 'psql -U \"\$POSTGRES_USER\" -d postgres' < $staging/ernest-db.sql"
+	else
+		echo "     (ernest-db.sql introuvable dans ce snapshot — vérifier .staging/)"
+	fi
+	echo
+fi
 echo "4. Tout relancer, vérifier, puis retirer l'épinglage des images :"
 echo "     make up STACK=<chaque stack>   # traefik en premier"
 echo "     make test                      # chemins destructifs de clearr"

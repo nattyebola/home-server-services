@@ -102,6 +102,23 @@ else
 	rm -f "$STAGING_DIR/nextcloud-db.sql" "$STAGING_DIR/nextcloud-roles.sql"
 fi
 
+echo "==> dumping ernest DB"
+# Même logique que Nextcloud : dump cohérent plutôt que copie à chaud de
+# ${DATA_ROOT}/.ernest/postgres (exclu plus bas), best-effort, ancien dump
+# supprimé si la base est arrêtée. Base `app`, superuser `app` (compose du
+# harness) ; les rôles à part, dont `harness`, celui de l'appli.
+if "$REPO_ROOT/scripts/require-running.sh" ernest/postgres; then
+	( umask 077; compose_for ernest exec -T postgres \
+		sh -c 'pg_dump -U "$POSTGRES_USER" --create "$POSTGRES_DB"' \
+		>"$STAGING_DIR/ernest-db.sql" )
+	( umask 077; compose_for ernest exec -T postgres \
+		sh -c 'pg_dumpall -U "$POSTGRES_USER" --roles-only' \
+		>"$STAGING_DIR/ernest-roles.sql" )
+else
+	echo "ernest/postgres n'est pas démarré — dump DB ignoré pour cette sauvegarde" >&2
+	rm -f "$STAGING_DIR/ernest-db.sql" "$STAGING_DIR/ernest-roles.sql"
+fi
+
 echo "==> recording exact image digests currently running"
 : >"$STAGING_DIR/image-manifest.txt"
 for stack in $STACKS; do
@@ -184,6 +201,8 @@ excludes=(
 	# complet des métadonnées après restauration, et perte des images choisies
 	# à la main. Les collections/playlists vivent dans data/, sauvegardé.
 	--exclude "$DATA_ROOT/.jellyfin/config/metadata"
+	# Données vivantes de Postgres d'Ernest : couvertes par ernest-db.sql.
+	--exclude "$DATA_ROOT/.ernest/postgres"
 )
 
 restic backup \
@@ -195,12 +214,14 @@ restic backup \
 	"$DATA_ROOT/.seerr/config" \
 	"$DATA_ROOT/.komga/config" \
 	"$DATA_ROOT/.transmission/config" \
+	"$DATA_ROOT/.ernest" \
 	"$STAGING_DIR" \
 	--tag weekly --tag "commit-$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
 
 # Le dump n'a plus de raison d'exister une fois dans le dépôt chiffré. Il
 # était conservé indéfiniment (543 Mo en clair) entre deux sauvegardes.
-rm -f "$STAGING_DIR/nextcloud-db.sql" "$STAGING_DIR/nextcloud-roles.sql"
+rm -f "$STAGING_DIR/nextcloud-db.sql" "$STAGING_DIR/nextcloud-roles.sql" \
+	"$STAGING_DIR/ernest-db.sql" "$STAGING_DIR/ernest-roles.sql"
 
 echo "==> checking repository integrity (structure + 5% of data packs read back)"
 # 5%/week averages a full --read-data pass roughly every ~5 months without

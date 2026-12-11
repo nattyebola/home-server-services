@@ -124,3 +124,11 @@ Caddy compresse déjà.
 - **Rate-limit** : la page de login fait 60 requêtes au premier chargement
   (burst de 100, mesuré le 2026-12-11). Une page de conversation très
   chargée n'a pas été mesurée : un 429 viendrait de là.
+
+## Sauvegarde
+
+Dans `make backup` depuis le 2026-12-11 : dump `pg_dump --create` de la base
+`app` et de ses rôles, plus tout `${DATA_ROOT}/.ernest` sauf `postgres/`
+(clone avec `secrets/` et `.env.local`, fichiers des comptes, `var/`).
+Restauration : étape « 3b. Ernest » de `make restore`, détail dans
+[Sauvegarde](sauvegarde.md).
