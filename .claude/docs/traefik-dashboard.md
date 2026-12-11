@@ -68,7 +68,11 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   ClientHello dans le netns de Traefik (`docker run --net
   container:traefik-traefik-1 --cap-add NET_RAW alpine` + tcpdump, sans
   filtre de taille : GRO agrège les segments), groupe `0x11ec` =
-  X25519MLKEM768.
+  X25519MLKEM768. **GNOME du serveur contourné** : module OpenSSL de
+  glib-networking compilé à la main (`~/.local/lib/gio-openssl/`,
+  `~/.config/environment.d/60-gio-openssl.conf`, détail `docs/traefik.md`).
+  Tester un backend GLib : un `gio cat https://…` passe par gvfsd (son
+  environnement à lui), pas par celui du shell.
 - **`global.aliasHeadersStrategy: delete`** (`traefik.yml`, 2026-11-13) :
   supprime les en-têtes dont le nom est un alias d'un autre (`_` ou `.` à la
   place d'un `-`), lus comme le vrai par PHP/nginx/WSGI → `X-Forwarded-*`

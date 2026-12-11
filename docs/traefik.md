@@ -116,7 +116,7 @@ trafic enregistré aujourd'hui ne sera pas déchiffrable demain.
 |---|---|
 | Navigateurs à jour (Firefox, Chrome, Safari récents) | oui |
 | OpenSSL ≥ 3.5 : `curl` de l'hôte, Sonarr/Radarr → Jellyfin, Seerr, clearr, cross-seed | oui |
-| **GnuTLS** (Ubuntu 26.10 : compilé sans ML-KEM) : GNOME Online Accounts, Evolution, `gio`, Nautilus en WebDAV | **non**, choix assumé |
+| **GnuTLS** (Ubuntu 26.10 : compilé sans ML-KEM) : GNOME Online Accounts, Evolution, `gio`, Nautilus en WebDAV | **non** ; sur le serveur, contourné par le module OpenSSL de GLib (ci-dessous) |
 | OpenSSL < 3.5, scripts anciens, la plupart des bots et scanners | non, voulu |
 
 > [!WARNING]
@@ -125,6 +125,30 @@ trafic enregistré aujourd'hui ne sera pas déchiffrable demain.
 > dans le journal d'accès de Traefik. Pas de repli possible : rouvrir
 > l'échange classique (`X25519`) se fait dans `tls.yml`, pour tous les
 > routeurs, ou par une option TLS dédiée sur le routeur concerné.
+
+**GNOME du serveur par OpenSSL** (2026-12-11). Ubuntu ne fournit que le
+module GnuTLS de glib-networking ; son module OpenSSL, compilé à la main,
+fait passer toutes les applis GLib de la session (comptes en ligne,
+Evolution, gvfs) par l'OpenSSL de l'hôte, qui a ML-KEM.
+
+| Élément | Où |
+|---|---|
+| module `libgioopenssl.so` | `~/.local/lib/gio-openssl/` |
+| `GIO_EXTRA_MODULES` + `GIO_USE_TLS=openssl` | `~/.config/environment.d/60-gio-openssl.conf` (lu à l'ouverture de session) |
+
+```bash
+# même version que le paquet glib-networking installé ; dépend de libglib2.0-dev
+v=2.90.0; curl -LO https://download.gnome.org/sources/glib-networking/${v%.*}/glib-networking-$v.tar.xz
+tar xf glib-networking-$v.tar.xz
+meson setup build glib-networking-$v -Dgnutls=disabled -Dopenssl=enabled -Dlibproxy=disabled -Dgnome_proxy=disabled -Dtests=false
+ninja -C build && install -Dm644 build/tls/openssl/libgioopenssl.so ~/.local/lib/gio-openssl/libgioopenssl.so
+```
+
+> [!WARNING]
+> Module hors paquet : à recompiler quand `glib-networking` change de version
+> (sinon GLib retombe sur GnuTLS et le compte Nextcloud de GNOME échoue en
+> `Handshake failed`). Retour arrière : supprimer le fichier
+> `environment.d` et se reconnecter.
 
 Vérifier :
 
