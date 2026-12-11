@@ -73,6 +73,9 @@ services:
     ports:
       - "80:8080"
       - "443:8443"
+      # HTTP/3 (QUIC) : même port, en UDP (voir `http3` dans traefik.yml).
+      # La box doit aussi rediriger 443/udp, sinon h3 ne marche qu'en LAN.
+      - "443:8443/udp"
     volumes:
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
       # Dynamic (hot-reloaded) configuration — the LAN-only middlewares, see the

@@ -47,6 +47,15 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
     domaine public (voir `.claude/docs/arr-config.md`) : y ajouter un
     service qui parle à
     Jellyfin en volume demande d'y penser.
+- **HTTP/3 sur `websecure`** (2026-12-11) : `http3.advertisedPort: 443`
+  obligatoire (Traefik écoute 8443 dans le conteneur, `Alt-Svc` annoncerait
+  sinon un port non publié et le navigateur resterait en h2 sans erreur).
+  `443:8443/udp` publié ; buffers UDP de l'hôte via
+  `traefik/sysctl-quic.conf` → `/etc/sysctl.d/60-quic-buffers.conf`. Early
+  Hints : Traefik relaie les `103` des backends sans réglage, n'en génère
+  pas ; aucun backend n'en émet (vérifié le 2026-12-11). Tester h3 : le
+  `curl` de l'hôte n'a pas HTTP/3, passer par un navigateur
+  (`performance.getEntriesByType('navigation')[0].nextHopProtocol`).
 - **`global.aliasHeadersStrategy: delete`** (`traefik.yml`, 2026-11-13) :
   supprime les en-têtes dont le nom est un alias d'un autre (`_` ou `.` à la
   place d'un `-`), lus comme le vrai par PHP/nginx/WSGI → `X-Forwarded-*`

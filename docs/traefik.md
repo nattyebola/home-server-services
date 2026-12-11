@@ -10,7 +10,7 @@ conteneurs :
 | Conteneur | Rôle |
 |---|---|
 | `socket-proxy` | API Docker restreinte, lecture seule, sur un réseau interne : Traefik ne voit jamais `/var/run/docker.sock` |
-| `traefik` | reverse proxy + TLS (challenge HTTP). Écoute 8080/8443 dans le conteneur (non-root), mappés sur 80/443 |
+| `traefik` | reverse proxy + TLS (challenge HTTP). Écoute 8080/8443 dans le conteneur (non-root), mappés sur 80/443 ; 443 aussi en UDP pour HTTP/3 |
 | `dashboard` | serveur HTTP minimal de la page d'accueil (Traefik ne sait pas servir de fichiers statiques) |
 
 ## Qui est exposé, et comment
@@ -92,6 +92,43 @@ sans jamais accepter.
 > pas l'IP de ses jetons, et son audit (`admin_audit`) est désactivé. Une
 > session web ouverte avec un mot de passe volé ne ressort que si elle vient
 > d'un préfixe inconnu.
+
+## HTTP/3 et Early Hints
+
+Depuis le 2026-12-11, `websecure` parle aussi **HTTP/3** (QUIC, port 443 en
+UDP). Traefik l'annonce par l'en-tête `Alt-Svc: h3=":443"` ; le navigateur
+passe en h3 à la requête suivante et retombe seul en HTTP/2 si l'UDP ne passe
+pas.
+
+| Élément | Où | Pourquoi |
+|---|---|---|
+| `http3.advertisedPort: 443` | `traefik/traefik.yml` | Traefik écoute 8443 dans le conteneur : sans ce réglage, `Alt-Svc` annoncerait 8443 |
+| `443:8443/udp` | `traefik/docker-compose.yml` | QUIC passe en UDP |
+| 443/udp redirigé | box | sinon h3 ne marche qu'en LAN |
+| buffers UDP à 7,5 Mo | hôte, `/etc/sysctl.d/60-quic-buffers.conf` | plafond Linux trop bas pour QUIC |
+
+Sur une machine neuve, poser les buffers une fois :
+
+```bash
+sudo install -m 644 traefik/sysctl-quic.conf /etc/sysctl.d/60-quic-buffers.conf && sudo sysctl -p /etc/sysctl.d/60-quic-buffers.conf
+```
+
+Seuls les **navigateurs** en profitent. Kodi, les applis Jellyfin et le
+client Nextcloud restent en HTTP/2 ou 1.1. Entre Traefik et les backends,
+rien ne change.
+
+**Early Hints (103)** : Traefik transmet tel quel un `103` envoyé par un
+backend, sans réglage. Il ne sait pas en produire lui-même. Au 2026-12-11,
+**aucun backend n'en envoie** (Kestrel, nginx + PHP-FPM, uvicorn, Next.js) :
+rien à attendre tant que ça ne change pas.
+
+Vérifier :
+
+```bash
+curl -sk -D - -o /dev/null https://DOMAIN/ | grep -i alt-svc
+```
+
+Dans le navigateur, outils de développement, colonne « Protocole » : `h3`.
 
 ## Le dashboard
 
@@ -204,6 +241,9 @@ Un tunnel « Dégradé » qui le reste après un redémarrage : voir
 > `curl -o /dev/null -w '%{http_code} %{content_type}' <url data-probe>`.
 
 ## Pièges connus
+
+- **HTTP/3 en LAN mais pas en WAN** : 443/udp non redirigé par la box. Le
+  navigateur retombe en HTTP/2 sans rien signaler.
 
 - **Traefik ne retente pas seul un certificat en échec** (par ex. DNS en
   NXDOMAIN au moment de la tentative) : redémarrer le conteneur une fois le

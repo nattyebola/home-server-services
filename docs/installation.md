@@ -39,7 +39,7 @@ flowchart LR
 |---|---|---|
 | ✅ | Hôte **Linux natif** (bare metal ou VM Linux) | Windows/WSL2 non supporté, voir [Dépannage](depannage.md#windows--wsl2) |
 | ✅ | Docker Engine + **Compose v2** (`docker compose`), `make`, `git` | |
-| ✅ | Un domaine dont vous gérez le DNS, et les ports 80/443 redirigés vers la machine | Let's Encrypt par challenge HTTP |
+| ✅ | Un domaine dont vous gérez le DNS, et les ports 80/443 redirigés vers la machine (443 en TCP **et** UDP) | Let's Encrypt par challenge HTTP ; UDP pour HTTP/3 |
 | ✅ | `python3` | stdlib seule, aucun paquet pip |
 | ✅ | [`restic`](https://restic.net/), `logrotate` | logrotate tourne sans root, avec son propre fichier d'état |
 | VPN | module noyau `ip_tables` chargé | absent par défaut sur les Ubuntu récents : `echo ip_tables \| sudo tee /etc/modules-load.d/ip-tables.conf && sudo modprobe ip_tables` |

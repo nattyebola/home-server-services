@@ -38,6 +38,14 @@ entryPoints:
           scheme: https
   websecure:
     address: ":8443"
+    # HTTP/3 (QUIC) on the same port, in UDP — published as 443/udp in
+    # docker-compose.yml. advertisedPort: Traefik listens on 8443 inside the
+    # container, and without it the Alt-Svc header would tell browsers to try
+    # h3 on 8443, which nothing publishes (they would silently stay on h2).
+    # QUIC wants larger UDP buffers than Linux's default: see
+    # traefik/sysctl-quic.conf (host side).
+    http3:
+      advertisedPort: 443
   # Bound to loopback only, never published in docker-compose.yml's `ports:`
   # — used solely by the container's own healthcheck (see docker-compose.yml),
   # kept off `web`/`websecure` so the http->https redirection above doesn't
