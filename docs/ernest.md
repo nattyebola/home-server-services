@@ -87,8 +87,11 @@ Hors de `make update-all` : une mise à jour, c'est du code, pas une image.
 Sans tour en cours (recréer le worker coupe une réponse en cours) :
 
 ```bash
+docker exec ernest-php-1 bin/console dbal:run-sql "SELECT COUNT(*) FROM turn WHERE status IN ('queued', 'running')"   # 0 attendu
 git -C "$HARNESS_DIR" pull --ff-only
-make up STACK=ernest      # reconstruit les images si le code a changé
+make rebuild STACK=ernest SERVICE=php       # reconstruit ernest-php-prod
+make rebuild STACK=ernest SERVICE=sandbox   # reconstruit ernest-sandbox
+make up STACK=ernest                        # recrée le worker sur la nouvelle image
 docker exec ernest-php-1 bin/console doctrine:migrations:migrate -n
 ```
 
@@ -121,6 +124,13 @@ Caddy compresse déjà.
   renomme, sinon un build de prod écraserait celui de dev.
 - **`ernest/.env` absent** : `compose config` échoue (le chemin de l'include
   en vient). Le dashboard ignore alors la stack au lieu de planter.
+- **`make up` ne reconstruit pas** une image qui existe déjà, même si le
+  clone a changé : la prod restait sur l'ancien code (2026-12-11). Toujours
+  `make rebuild … SERVICE=php` puis `sandbox` (voir « Mettre à jour »).
+- **Rien n'arrive en direct, `/.well-known/mercure` en 401** (corrigé dans le
+  harness le 2026-12-11, `69447a9`) : nom du cookie d'abonnement différent
+  entre Symfony hors debug (`__Secure-mercure_access_token`) et le hub
+  (`mercure_access_token`). Le tour tourne, la page ne voit rien.
 - **Rate-limit** : la page de login fait 60 requêtes au premier chargement
   (burst de 100, mesuré le 2026-12-11). Une page de conversation très
   chargée n'a pas été mesurée : un 429 viendrait de là.
