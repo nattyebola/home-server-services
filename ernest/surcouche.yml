@@ -18,6 +18,10 @@ services:
         # Propriétaire des fichiers écrits dans var/ et workspace/.
         UID: ${PUID}
         GID: ${PGID}
+      labels:
+        # Commit du clone au build (HARNESS_REVISION, posé par le Makefile) :
+        # la version que scripts/image-versions.py note pour `changelogs`.
+        org.opencontainers.image.version: ${HARNESS_REVISION:-}
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -50,6 +54,10 @@ services:
 
   worker:
     image: ernest-php-prod
+    # Image construite par php, sur aucun registre : sans cela, le pull de
+    # `make update` (--ignore-buildable ne vise que les services à build:)
+    # échouait sur elle.
+    pull_policy: never
     volumes:
       - ${DATA_ROOT}/.ernest/var:/app/var
       - ${DATA_ROOT}/.ernest/workspace:/app/workspace
@@ -61,6 +69,8 @@ services:
       args:
         UID: ${PUID}
         GID: ${PGID}
+      labels:
+        org.opencontainers.image.version: ${HARNESS_REVISION:-}
     # `seccomp=./sandbox/…` du harness est une chaîne opaque, que compose ne
     # résout pas comme un chemin : Docker la lirait dans ernest/. Chemin
     # absolu, et `!override` car une liste fusionnée garderait l'ancienne.

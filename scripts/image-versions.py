@@ -67,6 +67,15 @@ SOURCES = {
     "arr/clearr": {"version": "env:PYTHON_VERSION", "repo": "python/cpython", "tier": "infra"},
     "seerr/seerr": {"repo": "seerr-team/seerr", "tier": "app"},
     "komga/komga": {"version": "jar:/app/application.jar", "repo": "gotson/komga", "tier": "app"},
+    # Ernest : version = commit du harness (label posé au build, voir
+    # ernest/surcouche.yml). Pas de release : les notes sont la comparaison des
+    # deux commits, <from>/<to> remplacés à l'enregistrement.
+    "ernest/php": {"repo": None, "tier": "app",
+                   "notes": "https://github.com/nattyebola/ernest-harness/compare/<from>...<to>"},
+    # Même image que php : une seconde entrée résumerait les mêmes commits.
+    "ernest/worker": {"skip": True},
+    "ernest/sandbox": {"repo": None, "tier": "infra",
+                       "notes": "https://github.com/nattyebola/ernest-harness/compare/<from>...<to>"},
 }
 
 
@@ -248,6 +257,11 @@ def cmd_record(stack):
         if not changed(old, new):
             continue
         src = SOURCES.get(key, {})
+        if src.get("skip"):
+            continue
+        notes = src.get("notes")
+        if notes:
+            notes = notes.replace("<from>", old.get("version") or "").replace("<to>", new.get("version") or "")
         entries.append({
             "id": f"{now:%Y%m%dT%H%M%S}-{key.replace('/', '-')}",
             "date": now.isoformat(timespec="seconds"),
@@ -259,7 +273,7 @@ def cmd_record(stack):
             "from_id": old.get("id"),
             "to_id": new.get("id"),
             "repo": src.get("repo"),
-            "notes": src.get("notes"),
+            "notes": notes,
             "tier": src.get("tier", "infra"),
             "processed": None,
         })

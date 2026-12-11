@@ -83,17 +83,31 @@ Mot de passe demandé sans écho (12 caractères minimum). Puis, en admin :
 
 ## Mettre à jour
 
-Hors de `make update-all` : une mise à jour, c'est du code, pas une image.
-Sans tour en cours (recréer le worker coupe une réponse en cours) :
+Par `make update STACK=ernest`, et dans `make update-all` (avant traefik). Une
+mise à jour d'Ernest, c'est du code : le dernier commit de `main` du harness.
 
-```bash
-docker exec ernest-php-1 bin/console dbal:run-sql "SELECT COUNT(*) FROM turn WHERE status IN ('queued', 'running')"   # 0 attendu
-git -C "$HARNESS_DIR" pull --ff-only
-make rebuild STACK=ernest SERVICE=php       # reconstruit ernest-php-prod
-make rebuild STACK=ernest SERVICE=sandbox   # reconstruit ernest-sandbox
-make up STACK=ernest                        # recrée le worker sur la nouvelle image
-docker exec ernest-php-1 bin/console doctrine:migrations:migrate -n
+```mermaid
+flowchart LR
+    A["tour en cours ?"] -->|"oui : échec,<br>update-all continue"| X(("reportée"))
+    A -->|non| B["git pull --ff-only<br>du clone"]
+    B --> C["build --pull<br>php, sandbox"]
+    C --> D["up --wait"]
+    D --> E["migrations<br>Doctrine"]
 ```
+
+| Étape | Où |
+|---|---|
+| Aucun tour ni téléchargement de modèle en cours, puis `git pull --ff-only` | `scripts/ernest-update.sh pre` |
+| Images reconstruites, étiquetées du commit (`org.opencontainers.image.version`) | `make update`, label de `ernest/surcouche.yml` |
+| Migrations | `scripts/ernest-update.sh post` |
+| Journal pour le skill `changelogs` : commit avant → après, lien `compare/<avant>...<après>` du dépôt | `scripts/image-versions.py` (le worker, même image que php, n'y figure pas) |
+
+> [!WARNING]
+> **Historique du harness réécrit** (force-push) : `git pull --ff-only`
+> refuse et l'update d'Ernest échoue. Vérifier que le clone n'a rien de
+> propre (`git -C "$HARNESS_DIR" status`, `git diff --stat HEAD origin/main`),
+> puis `git -C "$HARNESS_DIR" reset --hard origin/main` (garde `secrets/` et
+> `.env.local`, ignorés par git) et relancer `make update STACK=ernest`.
 
 > [!WARNING]
 > Avant la 1.0, une mise à jour d'Ernest peut changer ses formats et perdre
@@ -125,8 +139,11 @@ Caddy compresse déjà.
 - **`ernest/.env` absent** : `compose config` échoue (le chemin de l'include
   en vient). Le dashboard ignore alors la stack au lieu de planter.
 - **`make up` ne reconstruit pas** une image qui existe déjà, même si le
-  clone a changé : la prod restait sur l'ancien code (2026-12-11). Toujours
-  `make rebuild … SERVICE=php` puis `sandbox` (voir « Mettre à jour »).
+  clone a changé : la prod restait sur l'ancien code (2026-12-11). Mettre à
+  jour par `make update STACK=ernest`, qui reconstruit (voir « Mettre à jour »).
+- **`pull` sur une image construite ici** : « pull access denied for
+  ernest-php-prod ». `--ignore-buildable` couvre php et sandbox, pas le
+  worker (même image, sans `build:`) : d'où son `pull_policy: never`.
 - **Rien n'arrive en direct, `/.well-known/mercure` en 401** (corrigé dans le
   harness le 2026-12-11, `69447a9`) : nom du cookie d'abonnement différent
   entre Symfony hors debug (`__Secure-mercure_access_token`) et le hub

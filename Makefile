@@ -15,7 +15,7 @@ STACKS := traefik jellyfin nextcloud vpn arr seerr komga ernest
 # autant que ça arrive une fois, à la fin, et pas au milieu d'une boucle qu'une
 # stack suivante pourrait faire échouer. Le dashboard est régénéré après, il
 # reflète donc l'état d'après redémarrage.
-UPDATE_STACKS := nextcloud vpn jellyfin arr seerr komga traefik
+UPDATE_STACKS := nextcloud vpn jellyfin arr seerr komga ernest traefik
 
 .PHONY: help require-env-shared network up down restart restart-all config logs update rebuild update-all backup restore cron-install dashboard-refresh clearr arr-overrides search-missing stalled-torrents mark-finales kodi-install gnome-install steam-tv-install api-keys provision switch-lan-only-middleware check-isolation test
 
@@ -110,7 +110,12 @@ network: ## — crée les réseaux Traefik s'ils manquent (prérequis de tout `u
 # docker-compose.override.yml (gitignored, host-specific bind mounts — see
 # */docker-compose.override.yml.example) is loaded when present so the base
 # compose files stay free of any one deployment's folder layout.
-compose = docker compose --env-file .env.shared $(if $(wildcard $(STACK)/.env),--env-file $(STACK)/.env,) -f $(STACK)/docker-compose.yml $(if $(wildcard $(STACK)/docker-compose.override.yml),-f $(STACK)/docker-compose.override.yml,)
+# Ernest : le commit du clone, posé comme version de ses images au build
+# (label lu par scripts/image-versions.py pour le skill `changelogs`). Calculé
+# par le shell à chaque ligne, pas par une fonction make : make développe toutes
+# les lignes d'une recette avant la première, donc avant le `git pull` d'`update`.
+compose_env = $(if $(filter ernest,$(STACK)),HARNESS_REVISION=$$(git -C "$$(sed -n 's/^HARNESS_DIR=//p' ernest/.env)" rev-parse --short HEAD 2>/dev/null),)
+compose = $(compose_env) docker compose --env-file .env.shared $(if $(wildcard $(STACK)/.env),--env-file $(STACK)/.env,) -f $(STACK)/docker-compose.yml $(if $(wildcard $(STACK)/docker-compose.override.yml),-f $(STACK)/docker-compose.override.yml,)
 
 # Crée les dossiers de données d'une stack avant que Docker ne le fasse en root
 # (voir le commentaire de `up` et scripts/ensure-bind-dirs.py). `--profile '*'` :
@@ -192,12 +197,17 @@ update: require-env-shared network ## STACK=<nom> — pull/rebuild puis recrée 
 	@# skill `changelogs` (voir scripts/image-versions.py). Best-effort, ne
 	@# fait jamais échouer l'update.
 	@$(compose) --profile manual config --format json | python3 scripts/image-versions.py snapshot $(STACK)
-	$(compose) --profile manual pull
+	@# Ernest : aucun tour en cours, puis `git pull` du clone (son code est
+	@# sa version, voir scripts/ernest-update.sh).
+	@if [ "$(STACK)" = "ernest" ]; then scripts/ernest-update.sh pre; fi
+	@# --ignore-buildable : une image construite ici (ernest-php-prod…) n'est
+	@# sur aucun registre, le pull échouait ; elle est reconstruite plus bas.
+	$(compose) --profile manual pull --ignore-buildable
 	@# --pull : interroge le registre pour l'image du FROM même si une copie
 	@# locale taguée existe (sinon BuildKit s'en contente et la base reste
 	@# figée, cas de nginx-unprivileged constaté le 2026-10-09). Digest
 	@# inchangé = toutes les étapes en cache, même image, `up` ne recrée rien.
-	@if [ "$(STACK)" = "nextcloud" ] || [ "$(STACK)" = "arr" ]; then $(compose) build --pull -q; fi
+	@if [ "$(STACK)" = "nextcloud" ] || [ "$(STACK)" = "arr" ] || [ "$(STACK)" = "ernest" ]; then $(compose) build --pull -q; fi
 	@# --wait : rend la main quand chaque conteneur est healthy (et échoue s'il
 	@# devient unhealthy), plutôt qu'aussitôt créé. Sans lui les `occ` ci-dessous
 	@# partaient pendant que l'entrypoint de Nextcloud faisait encore son propre
@@ -214,6 +224,7 @@ update: require-env-shared network ## STACK=<nom> — pull/rebuild puis recrée 
 		$(compose) exec app ./occ maintenance:mimetype:update-js && \
 		$(compose) exec app ./occ maintenance:mimetype:update-db; \
 	fi
+	@if [ "$(STACK)" = "ernest" ]; then scripts/ernest-update.sh post; fi
 
 # Reconstruire UN service sans toucher au reste de sa stack. Le besoin vient
 # des services `build:` du dépôt (arr/clearr, nextcloud/app, nextcloud/web) :
