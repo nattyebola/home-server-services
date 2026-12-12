@@ -5,7 +5,7 @@ Govee du compte (lampes, bandeaux…). Comme [`kodi/`](../kodi/), ce n'est pas u
 service de la stack : c'est un outil **poste de travail**, installé dans la
 session de l'utilisateur.
 
-Testée sur GNOME Shell 50 (Wayland).
+Testée sur GNOME Shell 50 et 51 (Wayland).
 
 ## Installation
 
@@ -108,10 +108,14 @@ qui revient (voir plus bas).
 
 ## Montée de version de GNOME Shell
 
-`metadata.json` déclare `"shell-version": ["50"]` : à la version majeure
-suivante, GNOME Shell **désactive l'extension d'office** (« incompatible »),
-l'ampoule disparaît de la barre, rien d'autre ne casse. Sur Ubuntu 26.04 LTS,
-GNOME reste en 50 jusqu'à une montée de version de la distribution.
+`metadata.json` déclare `"shell-version": ["50", "51"]` : à la version
+majeure suivante, GNOME Shell **désactive l'extension d'office**
+(`gnome-extensions info govee@local` → `État: OUT OF DATE`), l'ampoule
+disparaît de la barre, rien d'autre ne casse.
+
+Passage à 51 (2026-12-12) : seule la ligne `shell-version` a changé. Les
+internes listés plus bas (`_switch`, `activate()`, `toggled` émis par
+`setToggleState()`, `osdWindowManager.showAll()`) sont identiques en 51.
 
 Pour la remettre en service :
 
@@ -123,7 +127,7 @@ Pour la remettre en service :
      internes de `PopupSwitchMenuItem` (`resource:///org/gnome/shell/ui/popupMenu.js`,
      extractible avec `gresource extract /usr/lib/gnome-shell/libshell-*.so
      /org/gnome/shell/ui/popupMenu.js`) : le plus susceptible de changer ;
-   - **le garde `_syncing`** existe parce qu'en GNOME 50 `setToggleState()`
+   - **le garde `_syncing`** existe parce qu'en GNOME 50 et 51 `setToggleState()`
      émet `toggled`. Sans lui, chaque resynchro depuis l'API renvoie une
      commande, et un 429 fait basculer l'appareil en boucle. Si GNOME cesse
      d'émettre ce signal, le garde devient inutile mais inoffensif ;
