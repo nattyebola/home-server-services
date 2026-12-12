@@ -1,4 +1,5 @@
-// Client de l'API cloud Govee v2 (https://developer.govee.com) — on/off seulement.
+// Client de l'API cloud Govee v2 (https://developer.govee.com) : on/off,
+// luminosité, mode musique et retour à une couleur.
 // La clé API est lue dans le trousseau GNOME, jamais écrite sur disque en clair.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -11,6 +12,9 @@ Gio._promisify(Secret, 'password_store', 'password_store_finish');
 
 const API_ROOT = 'https://openapi.api.govee.com/router/api/v1';
 const ON_OFF = 'devices.capabilities.on_off';
+const RANGE = 'devices.capabilities.range';
+const COLOR = 'devices.capabilities.color_setting';
+const MUSIC = 'devices.capabilities.music_setting';
 
 // DONT_MATCH_NAME : retrouver la clé quel que soit l'outil qui l'a enregistrée.
 const KEY_SCHEMA = Secret.Schema.new('org.gnome.shell.extensions.govee',
@@ -53,7 +57,8 @@ export class GoveeCloud {
         const status = msg.status_code;
         const ms = Math.round((GLib.get_monotonic_time() - started) / 1000);
         const target = body?.payload?.sku ? ` ${body.payload.sku}` : '';
-        const value = body?.payload?.capability ? ` value=${body.payload.capability.value}` : '';
+        const cap = body?.payload?.capability;
+        const value = cap ? ` ${cap.instance}=${JSON.stringify(cap.value)}` : '';
         console.log(`govee: ${method} ${path}${target}${value} -> HTTP ${status} (${ms} ms)`);
 
         if (status === 401 || status === 403) {
@@ -74,7 +79,8 @@ export class GoveeCloud {
         return json;
     }
 
-    // Appareils du compte qui savent s'allumer/s'éteindre : [{sku, device, name}]
+    // Appareils du compte qui savent s'allumer/s'éteindre :
+    // [{sku, device, name, hasBrightness, hasMusic}]
     async devices() {
         const {data} = await this._request('GET', '/user/devices');
         return data
@@ -83,23 +89,67 @@ export class GoveeCloud {
             // BaseGroup, renommé GeneralGroup par Govee fin 2026 : on filtre
             // le suffixe pour survivre au prochain renommage.
             .filter(d => !/Group$/.test(d.sku) && d.capabilities?.some(c => c.type === ON_OFF))
-            .map(d => ({sku: d.sku, device: d.device, name: d.deviceName || d.sku}));
+            .map(d => {
+                const has = instance => d.capabilities.some(c => c.instance === instance);
+                return {
+                    sku: d.sku, device: d.device, name: d.deviceName || d.sku,
+                    hasBrightness: has('brightness'), hasMusic: has('musicMode'),
+                };
+            });
     }
 
-    // {online, on} ; online vaut true si l'API ne le précise pas.
+    // {online, on, brightness, color} ; online vaut true si l'API ne le
+    // précise pas. color = {kelvin} ou {rgb}, null si inconnue. L'API ne dit
+    // jamais si une scène ou le mode musique est actif (valeur "") : color est
+    // la dernière couleur fixe, même pendant le mode musique.
     async state({sku, device}) {
         const {payload} = await this._request('POST', '/device/state',
             {requestId: GLib.uuid_string_random(), payload: {sku, device}});
         const caps = payload?.capabilities ?? [];
         const value = instance => caps.find(c => c.instance === instance)?.state?.value;
-        return {online: value('online') !== false, on: value('powerSwitch') === 1};
+        const brightness = value('brightness');
+        const kelvin = value('colorTemperatureK');
+        const rgb = value('colorRgb');
+        let color = null;
+        if (kelvin > 0)
+            color = {kelvin};
+        else if (typeof rgb === 'number')
+            color = {rgb};
+        return {
+            online: value('online') !== false,
+            on: value('powerSwitch') === 1,
+            brightness: typeof brightness === 'number' ? brightness : null,
+            color,
+        };
     }
 
-    async turn({sku, device}, on) {
+    async _control({sku, device}, type, instance, value) {
         await this._request('POST', '/device/control', {
             requestId: GLib.uuid_string_random(),
-            payload: {sku, device, capability: {type: ON_OFF, instance: 'powerSwitch', value: on ? 1 : 0}},
+            payload: {sku, device, capability: {type, instance, value}},
         });
+    }
+
+    turn(d, on) {
+        return this._control(d, ON_OFF, 'powerSwitch', on ? 1 : 0);
+    }
+
+    // percent : 1 à 100 (0 refusé par l'API).
+    brightness(d, percent) {
+        return this._control(d, RANGE, 'brightness', Math.min(100, Math.max(1, Math.round(percent))));
+    }
+
+    // mode : 1 Energic, 2 Spectrum, 3 Rolling, 4 Rhythm ; sensitivity : 0 à 100.
+    // L'appareil écoute avec son propre micro, pas le son du PC.
+    music(d, {mode, sensitivity}) {
+        return this._control(d, MUSIC, 'musicMode', {musicMode: mode, sensitivity, autoColor: 1});
+    }
+
+    // Une couleur fixe fait sortir d'une scène ou du mode musique.
+    color(d, {kelvin, rgb}) {
+        return kelvin
+            ? this._control(d, COLOR, 'colorTemperatureK', kelvin)
+            : this._control(d, COLOR, 'colorRgb', rgb);
     }
 
     destroy() {
