@@ -32,6 +32,13 @@ services:
     # capacité manque. Il n'écoute pourtant que 8080 ici (SERVER_NAME vide).
     cap_add:
       - NET_BIND_SERVICE
+    environment:
+      # 4 workers au lieu du défaut de FrankenPHP, 2 × nproc (48 ici) : chacun
+      # garde Symfony démarré (~6 Mio), soit ~370 Mio pour 2 utilisateurs au
+      # plus. La boucle agentique tourne dans `worker` et Mercure dans le Go :
+      # une requête PHP dure au pire 30 s (voix). Au-delà de 4, file d'attente.
+      # Le Caddyfile du harness insère cette variable dans son bloc `worker`.
+      FRANKENPHP_WORKER_CONFIG: "num 4"
     volumes:
       - ${DATA_ROOT}/.ernest/var:/app/var
       - ${DATA_ROOT}/.ernest/workspace:/app/workspace

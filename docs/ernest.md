@@ -39,6 +39,12 @@ flowchart LR
 - **`include` + surcouche**, pas de copie du compose du harness. La surcouche
   ajoute ce qu'exige le dépôt (`cap_drop`, `/etc/localtime`, non-root,
   données sous `DATA_ROOT`) et les labels Traefik.
+- **4 workers FrankenPHP** (`FRANKENPHP_WORKER_CONFIG: "num 4"`, 2026-12-14),
+  pas le défaut de 2 × nombre de cœurs (48 ici). Chaque worker garde Symfony
+  en mémoire (~6 Mio) : 91 Mio au repos au lieu de 369. Assez pour 2
+  utilisateurs simultanés : la boucle agentique tourne dans `worker`, le flux
+  Mercure dans le Go, et une requête PHP dure au pire 30 s (voix). Au-delà de
+  4 requêtes en même temps, la suivante attend, elle n'échoue pas.
 - **Versions figées, par exception** : postgres et valkey gardent les tags
   du harness. Postgres qui change de majeur = dump + réimport à la main.
 - **Réseau `traefik-ernest`**, créé par `make network` avec un sous-réseau
