@@ -392,6 +392,27 @@ folders, tags…) peut être ajusté librement dans les UI. Seule exception :
 l'hôte, la catégorie et le dossier du client Transmission, réalignés à chaque
 `make provision` (clearr et le rangement de `completed/` en dépendent).
 
+### Retirer un indexeur
+
+Un indexeur vit à cinq endroits. En oublier un ne produit aucune erreur
+visible.
+
+| Où | Quoi faire | Sinon |
+|---|---|---|
+| Prowlarr (UI ou `DELETE /api/v1/indexer/<id>`) | le supprimer | — (Sonarr/Radarr suivent à la synchro) |
+| `arr/profiles/prowlarr-indexers.json` | retirer son entrée | `make provision` le recrée |
+| `arr/.env` : `PROWLARR_INDEXER_<NOM>_*` | retirer la clé | secret orphelin |
+| `arr/.env` : `CROSS_SEED_INDEXER_IDS` | retirer son ID | cross-seed interroge un ID mort |
+| `arr/.env` : `TRACKER_ALIASES` | retirer son alias s'il en a un | — |
+
+Puis `make up STACK=arr` (`.env` modifié). Ses torrents restent dans
+Transmission : les retirer avec leurs données **seulement** si chaque fichier
+a un autre lien (`stat -c %h` > 1 : `library/` ou torrent source). Un
+fichier à lien unique est la seule copie. C'est le cas des BD
+(`completed/bd`, lues par Komga) et d'un film hors Radarr que Jellyfin voit
+par `/media`. On retire alors le torrent **sans** ses données. Fait le
+2026-12-14 pour deux trackers fermés (140 torrents, 7 gardés sur disque).
+
 ### Pièges connus
 
 - **Radarr 7 dépose ses films à la racine de `completed/`.** Depuis Radarr
