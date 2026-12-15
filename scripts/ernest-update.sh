@@ -3,7 +3,7 @@
 # Une mise à jour d'Ernest, c'est du code (le clone HARNESS_DIR), pas une image :
 #
 #   ernest-update.sh pre    avant le build : aucun tour en cours, puis git pull
-#   ernest-update.sh post   après le up : migrations Doctrine
+#   ernest-update.sh post   php à jour, avant le worker : migrations Doctrine
 #
 # `pre` échoue plutôt que d'attendre : update-all note Ernest en échec et passe
 # aux stacks suivantes, `make update STACK=ernest` se relance plus tard.

@@ -67,6 +67,7 @@ touchent toutes les stacks.
 | Un `.env` modifié « pas pris », puis appliqué plus tard sans raison apparente | `make restart` ne recrée pas ; la commande compose suivante sur la stack le fait | [plus bas](#env-modifié-conteneur-recréé--tout-seul--plus-tard) |
 | Un réglage arr corrigé « déjà à jour » alors qu'il a dérivé | écriture Servarr asynchrone (`202`) | [Téléchargement](telechargement.md#pièges-connus-1) |
 | Un épisode ou film sorti n'est **pas grabé** pendant 24 h, ou reste manquant | délai de 24 h voulu ; au-delà, aucune release n'annonce le français (`VOSTFR minimum`) | [Téléchargement](telechargement.md#règles-de-sélection) |
+| `ernest-worker-1` **redémarre en boucle**, `Undefined column` dans ses logs | migrations Doctrine pas appliquées : `scripts/ernest-update.sh post`, puis `docker restart ernest-worker-1` | [Ernest](ernest.md#pièges-connus) |
 | Un fichier sans français (ou sous les règles) n'est **jamais remplacé** | plus aucun upgrade depuis le 2026-10-07 : à remplacer à la main | [Téléchargement](telechargement.md#pièges-connus-1) |
 | Un contenu pour enfant grabé en VOSTFR | requête Seerr partie avant la bascule nocturne du tag vers le profil `… VF` | [Téléchargement](telechargement.md#comment-les-profils-les-appliquent) |
 | Steam Big Picture sur tty3 : clavier en **QWERTY**, touches volume/luminosité sans effet, ou pas de copier-coller avec GNOME | gamescope ne reprend ni la disposition, ni les touches multimédia, ni le presse-papiers de GNOME | [`steam-tv/`](../steam-tv/README.md#pièges-connus) |

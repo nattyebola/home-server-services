@@ -208,6 +208,13 @@ update: require-env-shared network ## STACK=<nom> — pull/rebuild puis recrée 
 	@# figée, cas de nginx-unprivileged constaté le 2026-10-09). Digest
 	@# inchangé = toutes les étapes en cache, même image, `up` ne recrée rien.
 	@if [ "$(STACK)" = "nextcloud" ] || [ "$(STACK)" = "arr" ] || [ "$(STACK)" = "ernest" ]; then $(compose) build --pull -q; fi
+	@# Ernest : php seul d'abord, puis les migrations, avant le worker. Il lit la
+	@# base dès son démarrage et plante sur un schéma en retard : le `up --wait`
+	@# échouait avant d'atteindre les migrations (2026-12-15).
+	@if [ "$(STACK)" = "ernest" ]; then \
+		$(compose) up -d --wait --wait-timeout 900 php && \
+		scripts/ernest-update.sh post; \
+	fi
 	@# --wait : rend la main quand chaque conteneur est healthy (et échoue s'il
 	@# devient unhealthy), plutôt qu'aussitôt créé. Sans lui les `occ` ci-dessous
 	@# partaient pendant que l'entrypoint de Nextcloud faisait encore son propre
@@ -224,7 +231,6 @@ update: require-env-shared network ## STACK=<nom> — pull/rebuild puis recrée 
 		$(compose) exec app ./occ maintenance:mimetype:update-js && \
 		$(compose) exec app ./occ maintenance:mimetype:update-db; \
 	fi
-	@if [ "$(STACK)" = "ernest" ]; then scripts/ernest-update.sh post; fi
 
 # Reconstruire UN service sans toucher au reste de sa stack. Le besoin vient
 # des services `build:` du dépôt (arr/clearr, nextcloud/app, nextcloud/web) :

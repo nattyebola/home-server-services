@@ -97,15 +97,16 @@ flowchart LR
     A["tour en cours ?"] -->|"oui : échec,<br>update-all continue"| X(("reportée"))
     A -->|non| B["git pull --ff-only<br>du clone"]
     B --> C["build --pull<br>php, sandbox"]
-    C --> D["up --wait"]
+    C --> D["up --wait<br>php seul"]
     D --> E["migrations<br>Doctrine"]
+    E --> F["up --wait<br>worker, sandbox"]
 ```
 
 | Étape | Où |
 |---|---|
 | Aucun tour ni téléchargement de modèle en cours, puis `git pull --ff-only` | `scripts/ernest-update.sh pre` |
 | Images reconstruites, étiquetées du commit (`org.opencontainers.image.version`) | `make update`, label de `ernest/surcouche.yml` |
-| Migrations | `scripts/ernest-update.sh post` |
+| Migrations, une fois php à jour et **avant** le worker | `scripts/ernest-update.sh post` |
 | Journal pour le skill `changelogs` : commit avant → après, lien `compare/<avant>...<après>` du dépôt | `scripts/image-versions.py` (le worker, même image que php, n'y figure pas) |
 
 > [!WARNING]
@@ -147,6 +148,11 @@ Caddy compresse déjà.
 - **`make up` ne reconstruit pas** une image qui existe déjà, même si le
   clone a changé : la prod restait sur l'ancien code (2026-12-11). Mettre à
   jour par `make update STACK=ernest`, qui reconstruit (voir « Mettre à jour »).
+- **`container ernest-worker-1 is unhealthy` pendant une mise à jour**
+  (corrigé le 2026-12-15) : le worker lit la base dès son démarrage et plante
+  (`Undefined column`) tant que les migrations manquent. Elles passaient après
+  le `up --wait`, qui échouait donc avant elles. Si ça revient :
+  `scripts/ernest-update.sh post`, puis `docker restart ernest-worker-1`.
 - **`pull` sur une image construite ici** : « pull access denied for
   ernest-php-prod ». `--ignore-buildable` couvre php et sandbox, pas le
   worker (même image, sans `build:`) : d'où son `pull_policy: never`.
