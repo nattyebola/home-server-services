@@ -5,6 +5,12 @@
 # ${DATA_ROOT} is available here too (from .env.shared) if useful.
 services:
   jellyfin:
+    # Only if Kodi runs on THIS machine: its TLS library (GnuTLS) is refused by
+    # Traefik, so it fetches artwork through loopback instead (see
+    # docs/medias.md, "Kodi"). Never drop the 127.0.0.1 prefix: without it,
+    # Jellyfin would be reachable from the LAN, bypassing Traefik.
+    #     ports:
+    #       - "127.0.0.1:8096:8096"
     volumes:
       - /path/to/your/music:/hosthome/Musique:ro
       - /path/to/your/photos:/hosthome/Images/photos:ro

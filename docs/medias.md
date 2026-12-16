@@ -136,6 +136,42 @@ make kodi-install      # sur la machine où tourne Kodi, puis redémarrer Kodi
 
 Fonctionnement, limites et délais mesurés : [`kodi/README.md`](../kodi/README.md).
 
+### Images : en local, sans Traefik
+
+Kodi télécharge ses vignettes avec `libcurl-gnutls`, que Traefik refuse depuis
+le 2026-12-11 ([TLS post-quantique](traefik.md#tls--13-et-post-quantique-uniquement)).
+Les titres déjà en cache gardent leurs images, les nouveaux n'en ont aucune. La
+synchronisation et la lecture (chemins directs) ne sont pas touchées.
+
+Kodi tournant sur le serveur, il passe par la boucle locale :
+
+| Élément | Où |
+|---|---|
+| port `127.0.0.1:8096` | `jellyfin/docker-compose.override.yml` (modèle dans le `.example`), puis `make up STACK=jellyfin` |
+| substitution d'URL | `~/.kodi/userdata/advancedsettings.xml`, puis redémarrer Kodi |
+
+```xml
+<advancedsettings version="1.0">
+  <pathsubstitution>
+    <substitute>
+      <from>https://jellyfin.DOMAINE/</from>
+      <to>http://127.0.0.1:8096/</to>
+    </substitute>
+  </pathsubstitution>
+</advancedsettings>
+```
+
+La base de Kodi garde les URL publiques : rien à resynchroniser.
+
+**Bruit normal** : une ligne `CCurlFile::Stat … SSL connect error(35)` par
+nouvelle image. Kodi n'applique pas la substitution à ce contrôle préalable,
+mais l'image se télécharge quand même. Les lignes `FillBuffer … SSL connect
+error(35)`, elles, signalent un vrai échec.
+
+> [!WARNING]
+> Toujours le préfixe `127.0.0.1:` sur le port. Sans lui, Jellyfin serait
+> joignable en direct depuis le LAN, hors de Traefik.
+
 ## Pièges connus (Jellyfin)
 
 - **Jellyfin 12 n'accepte par défaut que l'en-tête

@@ -117,6 +117,7 @@ trafic enregistré aujourd'hui ne sera pas déchiffrable demain.
 | Navigateurs à jour (Firefox, Chrome, Safari récents) | oui |
 | OpenSSL ≥ 3.5 : `curl` de l'hôte, Sonarr/Radarr → Jellyfin, Seerr, clearr, cross-seed | oui |
 | **GnuTLS** (Ubuntu 26.10 : compilé sans ML-KEM) : GNOME Online Accounts, Evolution, `gio`, Nautilus en WebDAV | **non** ; sur le serveur, contourné par le module OpenSSL de GLib (ci-dessous) |
+| **Kodi** (`libcurl-gnutls`) : images de Jellyfin | **non** ; sur le serveur, contourné par la [boucle locale](medias.md#images--en-local-sans-traefik) |
 | OpenSSL < 3.5, scripts anciens, la plupart des bots et scanners | non, voulu |
 
 > [!WARNING]

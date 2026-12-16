@@ -71,6 +71,9 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   X25519MLKEM768. **GNOME du serveur contourné** : module OpenSSL de
   glib-networking compilé à la main (`~/.local/lib/gio-openssl/`,
   `~/.config/environment.d/60-gio-openssl.conf`, détail `docs/traefik.md`).
+  **Kodi du serveur contourné** aussi (2026-12-16, vignettes absentes) :
+  `127.0.0.1:8096` dans l'override de Jellyfin + `pathsubstitution` dans
+  `advancedsettings.xml`, détail `docs/medias.md`.
   Tester un backend GLib : un `gio cat https://…` passe par gvfsd (son
   environnement à lui), pas par celui du shell.
 - **`global.aliasHeadersStrategy: delete`** (`traefik.yml`, 2026-11-13) :
