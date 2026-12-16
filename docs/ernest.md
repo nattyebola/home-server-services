@@ -120,6 +120,36 @@ flowchart LR
 > Avant la 1.0, une mise à jour d'Ernest peut changer ses formats et perdre
 > des conversations (avertissement du harness).
 
+## Programmes scolaires (bibliothèque)
+
+Base de connaissance des programmes officiels, de la maternelle à la 3e, qu'Ernest
+consulte avant de faire une leçon, un exercice ou un quiz. Elle vit hors dépôt :
+`${DATA_ROOT}/.ernest/workspace/_library/programmes-scolaires/` (visible dans
+**Administration › Bibliothèque**, `/library/admin/programmes-scolaires/` pour l'agent).
+
+| Élément | Rôle |
+|---|---|
+| `<classe>/<matière>.md` | Une fiche par classe et matière : source (BO), sommaire avec numéros de ligne, « En bref » (limites du niveau), notions, attendus, exemples |
+| `NOTIONS.md` | Une ligne par notion, pour trouver sa classe avec `grep` |
+| `progressions/` | Les « En bref » de français et de maths, classe après classe |
+| `INDEX.md` | Mode d'emploi et liste des fiches |
+
+- **Consignes** : **Administration › Prompt système › Consignes complémentaires**
+  (fr et en) : demander la classe si elle manque, lire la fiche, rester dans ses
+  limites, citer le BO.
+- **Plus de 60 fichiers = l'agent ne voit que le nom du dossier** (`Library::MAX_LINES`) :
+  c'est la consigne qui lui donne le chemin. Dossier renommé = consigne à changer.
+
+> [!WARNING]
+> **Valable pour 2026-2027 seulement.** Les nouveaux programmes arrivent classe par
+> classe : à chaque rentrée, comparer les fiches aux tableaux d'Éduscol
+> ([cycle 1](https://eduscol.education.gouv.fr/4341/enseigner-au-cycle-1),
+> [2](https://eduscol.education.gouv.fr/4347/enseigner-au-cycle-2),
+> [3](https://eduscol.education.gouv.fr/4356/enseigner-au-cycle-3),
+> [4](https://eduscol.education.gouv.fr/4362/enseigner-au-cycle-4)).
+> Rentrée 2027 : CE1, CE2, CM2, 6e (sciences, histoire-géo, EPS…) et 4e (français,
+> maths, langues). Rentrée 2028 : 3e.
+
 ## Middlewares Traefik
 
 `rate-limit@docker,noindex@docker,hsts@docker`. **Pas
