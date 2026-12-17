@@ -330,6 +330,16 @@ ou aux connexions arr → Jellyfin.
   Validation des regex (méthode `arr-pieges.md`) : 0 désaccord .NET
   (`/parse`) / Python `regex` sur 11 982 titres rattachés ; rejet « bonus »
   amputé de `Trailer`/`Teaser` (faux positif *Trailer Park Boys*).
+- **Toute l'animation dans `library/anime`** (2026-12-17, demande de
+  l'utilisateur ; `SEERR_SONARR_OVERRIDES` dans `provision.py`, API
+  `/overrideRule`). Seerr ne teste que le mot-clé TMDB `anime` (210024), absent
+  des donghua et des séries occidentales. Règle « genre 16 » = dossier seul :
+  le profil `Séries` reste, `Anime` plafonne à 1080p et note les MULTi pour
+  les groupes anime. Règle « genre 16 + ja|zh|cn|ko » = dossier + profil
+  `Anime` ; la plus précise gagne. Une règle ne change pas le `seriesType`, et
+  Seerr les ignore pour un titre au mot-clé `anime`. Tester sans créer de
+  demande : `POST /overrideRule/advancedRequest`. Nouveau cas = une entrée
+  dans la liste ; une règle existante n'est jamais réécrite.
 - **Seerr parle à Jellyfin en direct (`jellyfin:8096`)**, pas par le domaine
   public (2026-08-24) : il était réglé sur `https://jellyfin.${DOMAIN}:443`,
   donc chaque requête traversait Traefik et son middleware `rate-limit` — que

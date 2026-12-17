@@ -217,6 +217,20 @@ SEERR_SONARR_PROFILE = "Séries"
 SEERR_SONARR_ANIME_PROFILE = "Anime"
 # Fournisseur des saisons affichées par Seerr (voir provision_seerr).
 SEERR_METADATA = {"tv": "tmdb", "anime": "tvdb"}
+# Règles de remplacement : toute série d'animation va dans la bibliothèque
+# Animés (2026-12-17). Seerr n'y envoie seul que les titres portant le mot-clé
+# TMDB `anime`, absent des donghua et de l'animation occidentale. `genre` et
+# `language` sont des codes TMDB (16 = Animation, `cn` = cantonais). À
+# conditions égales Seerr retient la règle la plus précise : l'animation
+# asiatique prend aussi le profil Anime, les autres gardent leur profil (VF
+# d'abord, 2160p possible).
+SEERR_SONARR_OVERRIDES = [
+    {"label": "animation", "genre": "16",
+     "rootFolder": ARR_ROOT_FOLDERS["sonarr"][1]},
+    {"label": "animation asiatique", "genre": "16", "language": "ja|zh|cn|ko",
+     "rootFolder": ARR_ROOT_FOLDERS["sonarr"][1],
+     "profile": SEERR_SONARR_ANIME_PROFILE},
+]
 
 
 class Skipped(Exception):
@@ -856,6 +870,33 @@ def arr_profile_id(name, api_key, profile_name):
     return match["id"]
 
 
+def provision_seerr_overrides(seerr_key, arr_env, done, skipped):
+    """Crée les règles de remplacement absentes. Reconnues à leurs conditions
+    (genre, langue) : une règle dont le dossier ou le profil a été changé à la
+    main n'est ni réécrite ni doublée."""
+    server = next((s for s in seerr_request("/settings/sonarr", api_key=seerr_key) or []
+                   if s.get("hostname") == "sonarr"), None)
+    if server is None:
+        raise Skipped("Sonarr pas encore connecté à Seerr")
+
+    def conditions(rule):
+        return tuple(rule.get(key) or "" for key in ("users", "genre", "language", "keywords"))
+
+    existing = {conditions(rule)
+                for rule in seerr_request("/overrideRule", api_key=seerr_key) or []
+                if rule.get("sonarrServiceId") == server["id"]}
+    for rule in SEERR_SONARR_OVERRIDES:
+        if conditions(rule) in existing:
+            continue
+        payload = {key: rule[key] for key in ("genre", "language", "rootFolder") if key in rule}
+        payload["sonarrServiceId"] = server["id"]
+        if "profile" in rule:
+            payload["profileId"] = arr_profile_id("sonarr", arr_env.get("SONARR_API_KEY"),
+                                                  rule["profile"])
+        seerr_request("/overrideRule", "POST", payload, seerr_key)
+        done.append(f"Seerr : règle « {rule['label']} » -> {rule['rootFolder']}")
+
+
 def provision_seerr(shared, arr_env, done, skipped):
     settings_file = seerr_settings_path(shared["DATA_ROOT"])
     if not os.path.exists(settings_file):
@@ -1020,6 +1061,13 @@ def provision_seerr(shared, arr_env, done, skipped):
                            f"laissées telles quelles (attendu {SEERR_METADATA})")
     except Exception as e:
         failures.append(f"métadonnées : {e}")
+
+    try:
+        provision_seerr_overrides(seerr_key, arr_env, done, skipped)
+    except Skipped as e:
+        skipped.append(f"Seerr : règles de remplacement : {e}")
+    except Exception as e:
+        failures.append(f"règles de remplacement : {e}")
 
     if not initialized:
         seerr_request("/settings/initialize", "POST", {}, seerr_key)

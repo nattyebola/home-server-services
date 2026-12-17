@@ -102,8 +102,20 @@ C'est le successeur de Jellyseerr/Overseerr, fusionnés et dépréciés.
   Les Carnets de l'apothicaire, Ranma ½), alors que Sonarr, Jellyfin et Kodi
   suivent TVDB, qui les sépare. On peut ainsi demander seulement la dernière
   saison. Les autres séries restent sur TMDB.
+- **Toute l'animation va dans Animés**, quelle que soit son origine. Seerr n'y
+  envoie seul que les titres au mot-clé TMDB `anime` ; deux règles de
+  remplacement (Paramètres → Services) couvrent le reste :
+
+  | Série de genre Animation | Dossier | Profil | Type Sonarr |
+  |---|---|---|---|
+  | japonaise, chinoise, coréenne | `library/anime` | `Anime` | `anime` avec le mot-clé, sinon `standard` |
+  | autre (américaine, française…) | `library/anime` | `Séries` | `standard` |
+
+  Elles ne jouent que sur une demande faite dans Seerr, pas sur un ajout direct
+  dans Sonarr. Un dossier choisi à la main dans la demande passe avant.
 - Tout est configuré par `make provision` : compte propriétaire, bibliothèques,
-  Sonarr/Radarr avec leurs profils, fournisseur de métadonnées, scan initial.
+  Sonarr/Radarr avec leurs profils, règles de remplacement, fournisseur de
+  métadonnées, scan initial.
 
 ### Pièges connus
 
@@ -121,6 +133,11 @@ C'est le successeur de Jellyseerr/Overseerr, fusionnés et dépréciés.
   numéros de saison tels quels à Sonarr, qui numérote selon TVDB.
 - **`settings.json` s'édite conteneur arrêté** (`docker stop`/`start`) : Seerr
   le réécrit lui-même, une édition à chaud est perdue.
+- **Série changée de bibliothèque = des épisodes « vus » peuvent repasser en
+  non vus** dans Jellyfin (3 sur 93 épisodes déplacés le 2026-12-17). Le
+  déplacement se fait dans Sonarr (dossier racine, « déplacer les fichiers »),
+  puis scan Jellyfin à lancer à la main : Sonarr ne le prévient pas. Relever
+  les épisodes vus avant, comparer après.
 
 ## Kodi
 

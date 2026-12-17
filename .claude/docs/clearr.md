@@ -127,6 +127,8 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   sa numérotation absolue. Une série mal typée dans Sonarr sort dans le mauvais
   onglet, volontairement : la correction se fait dans Sonarr, pas par une
   heuristique de chemin.
+  **Les deux ne concordent plus depuis le 2026-12-17** : l'animation occidentale
+  est dans `library/anime` en type `standard` (onglet Séries de clearr).
   **L'onglet d'origine voyage jusqu'à la modale** (`&tab=` sur le lien confirm,
   champ caché `tab` dans `confirm_series.html`) : les deux onglets postent sur
   la même route, et sans ça une suppression depuis Animés rerendait la liste
