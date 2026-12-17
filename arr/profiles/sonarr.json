@@ -85,6 +85,7 @@
       "scores": {
         "Langue : VF (hors MULTi)": 3000,
         "Langue : MULTi (groupe non exclu)": 3000,
+        "Langue : MULTi (groupe exclu, sous-titré FR)": 2000,
         "Langue : VOSTFR": 2000,
         "Résolution : 1080p": 200,
         "Codec : AV1": 30,
@@ -110,6 +111,7 @@
       "scores": {
         "Langue : VF (hors MULTi)": 3000,
         "Langue : MULTi (groupe non exclu)": 3000,
+        "Langue : MULTi (groupe exclu, sous-titré FR)": 2000,
         "Langue : VOSTFR": 2000,
         "Résolution : 1080p": 200,
         "Codec : AV1": 30,

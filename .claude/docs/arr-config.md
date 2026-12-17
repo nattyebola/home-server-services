@@ -304,7 +304,17 @@ ou aux connexions arr → Jellyfin.
     (`PUT /customformat/<id>`), `apply-arr-overrides.py` ne supprimant pas
     les CF orphelins. Liste tenue par le skill `multi-groupes`
     (`EXCLUSION_NOTES` garde la mesure de chaque exclusion, le fichier
-    fautif finissant remplacé). Les
+    fautif finissant remplacé). **ToonsHub exclu le 2026-12-17** (9 MULTi sur
+    13 sans FR, tous de source CR ; ses 4 MULTi de source NF ont la VF, la
+    spec ne voit que le groupe), **mais compté comme VOSTFR** (choix
+    utilisateur, même jour) : CF `Langue : MULTi (groupe exclu, sous-titré
+    FR)` à 2000, car 13/13 ont des sous-titres FR. Étendu le même jour à
+    VARYG (4/4 fichiers, 11/11 descriptions Nyaa) et Anime-DL (8/8, tous
+    `NO-VF` ; ses `MULTI` sans `NO-VF` n'ont pas été mesurés). Nié
+    sur la VF et la VOSTFR explicites (pas de double compte), `NO-VF` n'étant
+    pas une VF (lookbehind). Y ajouter un
+    groupe : il doit aussi être dans la liste noire, sinon 3000 + 2000 (le
+    script signale l'incohérence). Les
     lookarounds anti-suffixe entre parenthèses sont gardés (titres de post
     qui listent tous les tags).
   - **Anime 1080p max** : 30 épisodes sur 1 441 (2 %) ont une 2160p avec

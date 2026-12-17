@@ -265,9 +265,13 @@ titrées VOSTFR, la règle « VOSTFR minimum » donne d'elle-même la VOF.
 > français pour un `MULTi` de Nyaa** (pistes multiples d'une plateforme).
 > Ces 12 % viennent tous d'un seul groupe, **VARYG** (9 MULTi sur 13 sans
 > français). D'où des profils anime qui comptent un `MULTi` comme de la VF
-> **sauf pour une liste noire de groupes** : VARYG et Anime-DL au
-> 2026-11-13. Un `NO-VF` dans le titre (`MULTI.NO-VF`) n'est jamais lu
+> **sauf pour une liste noire de groupes** : VARYG, Anime-DL et ToonsHub au
+> 2026-12-17. Un `NO-VF` dans le titre (`MULTI.NO-VF`) n'est jamais lu
 > comme une VF.
+>
+> Un `MULTi` de ces trois groupes compte comme une **VOSTFR** : leurs 25
+> fichiers mesurés ont tous des sous-titres français. Un groupe exclu sans
+> cette preuve serait refusé.
 >
 > Liste noire depuis le 2026-11-13. Avant, c'était une liste blanche (un
 > groupe n'était accepté qu'après lecture de ses fichiers), mais un groupe

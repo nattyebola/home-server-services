@@ -50,6 +50,11 @@ la main. D'où le filet `--controle`, branché sur `/server-report`.
   soir même de sa mesure). Y inscrire le groupe, la date et la mesure
   **avant** de remplacer le fichier. Le script signale toute divergence
   entre ce dict et la regex.
+- **Groupe exclu mais toujours sous-titré FR = VOSTFR, pas un refus**
+  (VARYG, Anime-DL et ToonsHub, 2026-12-17) : l'ajouter aussi à la regex du CF
+  `Langue : MULTi (groupe exclu, sous-titré FR)` (2000). Le groupe reste
+  dans la liste noire, sinon les deux scores s'additionnent. Preuve : les
+  sous-titres lus dans les fichiers, jamais `MSubs` dans le titre.
 - **La description d'une page Nyaa n'est qu'un indice** : une déclaration
   « audio sans FR » d'un groupe non exclu le désigne à surveiller, pas à
   exclure.

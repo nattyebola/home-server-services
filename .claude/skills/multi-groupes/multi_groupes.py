@@ -33,6 +33,9 @@ import regex  # même moteur que la validation .NET / Python des custom formats
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 CF_NAME = "Langue : MULTi (groupe non exclu)"
+# Groupes exclus dont les MULTi ont toujours des sous-titres FR : comptés comme
+# une VOSTFR (2000) au lieu d'être refusés.
+CF_SUBS_NAME = "Langue : MULTi (groupe exclu, sous-titré FR)"
 NO_GROUP = "(sans groupe)"
 
 FR_AUDIO = {"fre", "fra", "fr", "french"}
@@ -45,10 +48,18 @@ TV_ANIME_CATEGORY = 5070
 # toute divergence entre ce dict et la regex du CF.
 EXCLUSION_NOTES = {
     "VARYG": "2026-10-07 : 9 MULTi sur 13 sans audio FR (Smoking Behind the "
-             "Supermarket with You, jpn/eng/hin/tha), fichiers remplacés depuis",
+             "Supermarket with You, jpn/eng/hin/tha), fichiers remplacés depuis. "
+             "Compté comme VOSTFR le 2026-12-17 : sous-titres FR sur 4/4 fichiers "
+             "et 11/11 descriptions Nyaa, dont 2 sans audio FR",
     "Anime-DL": "2026-11-13 : 8 MULTi sur 8 sans audio FR, sur 3 œuvres (titres "
                 "`MULTI.NO-VF`, grabés parce que `NO-VF` comptait comme VF ; "
-                "ex. TOUGEN.ANKI.S02E04, audio jpn/spa)",
+                "ex. TOUGEN.ANKI.S02E04, audio jpn/spa). Compté comme VOSTFR le "
+                "2026-12-17 : sous-titres FR complets sur 8/8 (ffprobe)",
+    "ToonsHub": "2026-12-17 : 9 MULTi sur 13 sans audio FR (As a Reincarnated "
+                "Aristocrat S03E01-E09, source CR, jpn/eng/ger/hin/tam/tel, "
+                "ffprobe : aucune piste non taguée) ; les 4 avec FR sont de "
+                "source NF (Sparks of Tomorrow). Sous-titres FR sur 13/13 : "
+                "compté comme VOSTFR (CF_SUBS_NAME)",
 }
 
 spec = importlib.util.spec_from_file_location(
@@ -65,6 +76,15 @@ def load_cf():
     return (regex.compile(by_impl[("ReleaseTitleSpecification", False)], regex.I),
             regex.compile(by_impl[("ReleaseGroupSpecification", True)], regex.I),
             regex.compile(by_impl[("ReleaseTitleSpecification", True)], regex.I))
+
+
+def load_cf_subs():
+    """(groupes, [négations]) du CF des groupes exclus mais sous-titrés FR."""
+    cfs = json.load(open(os.path.join(REPO_ROOT, "arr", "profiles", "custom-formats.json")))
+    specs = next(c for c in cfs if c["name"] == CF_SUBS_NAME)["specifications"]
+    groups = next(s["value"] for s in specs if s["implementation"] == "ReleaseGroupSpecification")
+    return (regex.compile(groups, regex.I),
+            [regex.compile(s["value"], regex.I) for s in specs if s["negate"]])
 
 
 def excluded_in_regex(excluded):
@@ -174,6 +194,7 @@ def verify(env, groups, multi, excluded, explicit_vf):
     connu (sans groupe compris : la spec niée laisse alors passer). Un
     désaccord = groupe parsé autrement qu'on ne le croit, ou regex que les
     deux moteurs lisent différemment."""
+    subs_groups, subs_negations = load_cf_subs()
     titles = [n for g in groups.values() for n in g["noms"][:8]]
     with ThreadPoolExecutor(6) as ex:
         parsed = list(ex.map(lambda t: (t, parse_any(env, t)), titles))
@@ -184,11 +205,16 @@ def verify(env, groups, multi, excluded, explicit_vf):
             continue
         group, net_cfs = p
         n += 1
-        py = bool(multi.search(t)) and not (group and excluded.search(group)) and not explicit_vf.search(t)
-        net = CF_NAME in net_cfs
-        hits += net
-        if py != net:
-            dis.append(f"{'.NET' if net else 'Python'} seul : {t} (groupe parsé {group!r})")
+        predictions = {
+            CF_NAME: bool(multi.search(t)) and not (group and excluded.search(group)) and not explicit_vf.search(t),
+            CF_SUBS_NAME: bool(multi.search(t)) and bool(group and subs_groups.search(group))
+                          and not any(r.search(t) for r in subs_negations),
+        }
+        for cf_name, py in predictions.items():
+            net = cf_name in net_cfs
+            hits += net
+            if py != net:
+                dis.append(f"{'.NET' if net else 'Python'} seul : {t} (groupe parsé {group!r}, {cf_name})")
     print(f"titres rattachés : {n} | matchs .NET : {hits} | désaccords : {len(dis)}")
     for d in dis[:20]:
         print(f"  {d}")
@@ -328,6 +354,11 @@ def main():
     if in_regex != set(EXCLUSION_NOTES):
         print(f"ERREUR cohérence : regex d'exclusion {sorted(in_regex)} ≠ EXCLUSION_NOTES "
               f"{sorted(EXCLUSION_NOTES)}", file=sys.stderr)
+    # Un groupe sous-titré FR mais non exclu cumulerait 3000 + 2000.
+    not_excluded = excluded_in_regex(load_cf_subs()[0]) - in_regex
+    if not_excluded:
+        print(f"ERREUR cohérence : {sorted(not_excluded)} dans « {CF_SUBS_NAME} » sans être exclu(s)",
+              file=sys.stderr)
     files = library_files(env, multi)
     if args.controle:
         return controle(files, excluded, args.json, args.tout)
