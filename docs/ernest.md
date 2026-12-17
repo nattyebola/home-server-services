@@ -190,6 +190,8 @@ Caddy compresse déjà.
   harness le 2026-12-11, `69447a9`) : nom du cookie d'abonnement différent
   entre Symfony hors debug (`__Secure-mercure_access_token`) et le hub
   (`mercure_access_token`). Le tour tourne, la page ne voit rien.
+  Depuis `5d47ef2` (2026-12-16), les deux utilisent `__Secure-…` en prod : ne
+  pas définir `MERCURE_COOKIE_NAME` ici (réservé au dev, en HTTP simple).
 - **Rate-limit** : la page de login fait 60 requêtes au premier chargement
   (burst de 100, mesuré le 2026-12-11). Une page de conversation très
   chargée n'a pas été mesurée : un 429 viendrait de là.
