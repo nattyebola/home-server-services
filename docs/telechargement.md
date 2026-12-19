@@ -462,6 +462,11 @@ par `/media`. On retire alors le torrent **sans** ses données. Fait le
   Sonarr crée une entrée de file par épisode) ; `scripts/manual-import.py`
   (skill `manual-import`) les débloque. Le cas « matched by ID » est importé
   par cron toutes les 15 min : ce qui reste bloqué au-delà demande une décision.
+- **Entrée de file « file already imported » alors que les fichiers sont
+  là** : l'import a eu lieu (hardlinks du torrent), l'arr n'a juste jamais
+  vidé la file. Ce n'est pas un doublon : ne pas purger (le seed serait
+  coupé, la release en place bloquée). `manual-import.py` la classe
+  « DÉJÀ IMPORTÉ » ; on la retire de la file sans toucher au torrent.
 - **Un REPACK grabé puis refusé à l'import** (« Not a Custom Format upgrade »),
   sur un fichier déjà en place en mieux : symptôme du défaut
   `preferAndUpgrade`, qui fait passer le repack avant le score. Réglé à

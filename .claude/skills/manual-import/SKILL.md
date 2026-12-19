@@ -30,7 +30,7 @@ Deux vues portent des informations différentes, et il faut les deux :
 Un candidat sans aucun rejet peut très bien être bloqué côté file : c'est
 le cas le plus fréquent ici.
 
-## Les quatre familles de blocage
+## Les cinq familles de blocage
 
 `scripts/manual-import.py list` les sépare, parce qu'elles n'appellent pas
 la même décision. **Ne jamais les traiter en bloc.**
@@ -68,7 +68,15 @@ la même décision. **Ne jamais les traiter en bloc.**
    les purger (voir plus bas) — mais c'est une suppression, donc à
    confirmer avec l'utilisateur.
 
-4. **ERREUR** — l'appel `manualimport` lui-même a échoué. À rapporter tel
+4. **DÉJÀ IMPORTÉ** (`deja`) — le seul rejet est *« Episode/Movie file
+   already imported at <date> »*. Ce n'est **pas un doublon** : l'import a eu
+   lieu, les fichiers de la bibliothèque sont des hardlinks de ce torrent,
+   mais l'arr n'a jamais vidé l'entrée de file. Purger serait une erreur :
+   `removeFromClient` coupe le seed, `blocklist` bloque la release en place.
+   La retirer de la file **sans toucher au torrent** (voir plus bas), après
+   accord. Cas The Lowdown S01, resté 7 semaines en file (2026-12-19).
+
+5. **ERREUR** — l'appel `manualimport` lui-même a échoué. À rapporter tel
    quel, ne pas retenter en boucle.
 
 ## Comment l'utiliser
@@ -128,8 +136,9 @@ piste audio, en VO).
    - Titre absent du catalogue : remonter à l'utilisateur, cf. famille 2
      ci-dessus.
 
-4. **Signaler la famille 3** sans rien supprimer : lister ce que c'est et
-   pourquoi ça ne s'importera jamais, puis demander s'il faut purger.
+4. **Signaler les familles 3 et 4** sans rien supprimer : lister ce que
+   c'est et pourquoi ça ne s'importera jamais, puis demander s'il faut
+   purger (famille 3) ou retirer de la file (famille 4).
 
 5. **Vérifier** que l'import a bien eu lieu — l'API répond `queued`/`started`,
    ce n'est pas une confirmation. Relire `GET /api/v3/episode?seriesId=…`
@@ -170,6 +179,22 @@ qui n'a pas lieu d'être quand le fichier est déjà présent en mieux.
 Vérifier ensuite que les fichiers déjà en place n'ont pas bougé
 (`hasFile`) : `removeFromClient` supprime les données du torrent, mais un
 fichier importé en hardlink survit — le confirmer plutôt que le supposer.
+
+## Retirer de la file sans toucher au torrent
+
+Pour la famille 4 (déjà importé), après accord. Même appel que la purge,
+avec les deux paramètres inversés : le torrent continue de seeder, la
+release n'est pas bloquée, et l'arr ignore ensuite ce téléchargement.
+
+```bash
+grep '^SONARR_API_KEY=' arr/.env | cut -d= -f2- | sed 's/^/X-Api-Key: /' \
+  | docker exec -i arr-sonarr-1 curl -sf -X DELETE -H @- \
+    "http://localhost:8989/api/v3/queue/<queueId>?removeFromClient=false&blocklist=false&skipRedownload=true"
+```
+
+(Radarr : `arr-radarr-1`, port 7878, `RADARR_API_KEY`.) Un seul appel par
+`downloadId`, comme pour la purge. Vérifier ensuite que la file est vide
+(`list`) et que `hasFile` est toujours vrai sur les épisodes ou le film.
 
 ## Langue mal détectée
 

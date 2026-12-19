@@ -9,7 +9,7 @@
 # comptés « manquants » étaient en réalité téléchargés à 100 % et coincés là,
 # invisibles hors de la file.
 #
-# Trois familles, que `list` sépare parce qu'elles n'appellent PAS la même
+# Quatre familles, que `list` sépare parce qu'elles n'appellent PAS la même
 # décision :
 #
 #   importable — aucun rejet sur le candidat, cible (épisode/film) résolue.
@@ -30,6 +30,13 @@
 #     release »). Ce sont des releases qu'on ne veut pas : un pack dont les
 #     épisodes sont déjà là en mieux, un doublon. Jamais importées par `apply`
 #     — la bonne suite est en général de les purger de la file.
+#
+#   déjà importé — le seul rejet est « … file already imported at <date> » :
+#     l'import a eu lieu (fichiers de la bibliothèque = hardlinks du torrent)
+#     mais l'arr n'a jamais vidé l'entrée de file. Rien à importer ni à
+#     purger : la retirer de la file SANS toucher au torrent ni le bloquer,
+#     sinon on coupe le seed et on blocklist la release en place (cas
+#     The Lowdown S01, resté 7 semaines en file, constaté le 2026-12-19).
 #
 # Best-effort par arr : un Sonarr injoignable n'empêche pas le diagnostic
 # Radarr.
@@ -91,6 +98,11 @@ CURL_WRITE_OUT = "\n%{http_code}"
 # depuis le 24/07 (6 releases, toutes C411), aucun mauvais fichier, et
 # jusqu'à 4 jours de blocage. Tout autre motif reste à la main.
 MATCHED_BY_ID = re.compile(r"matched to (series|movie) by ID")
+
+# Rejet de Sonarr (« Episode file already imported at … ») et de Radarr
+# (« Movie file already imported at … ») : l'historique dit que CE
+# téléchargement a déjà été importé. Seul, il ne désigne pas un doublon.
+ALREADY_IMPORTED = re.compile(r"file already imported at", re.I)
 
 
 def load_env_file(path):
@@ -174,12 +186,14 @@ def queue_reasons(record):
 
 
 def classify(arr, candidate):
-    """-> ("importable" | "assign" | "refuse", raisons)"""
+    """-> ("importable" | "assign" | "deja" | "refuse", raisons)"""
     rejections = [r.get("reason", str(r)) for r in candidate.get("rejections") or []]
     target = candidate.get(arr["target_key"])
     resolved = bool(target) if arr["target_key"] == "movie" else bool(target)
     if not resolved:
         return "assign", rejections
+    if rejections and all(ALREADY_IMPORTED.search(r) for r in rejections):
+        return "deja", rejections
     if rejections:
         return "refuse", rejections
     return "importable", []
@@ -317,9 +331,9 @@ def resolve_quality(arr, api_key, name):
 
 
 def print_rows(rows, arr_name):
-    order = {"importable": 0, "assign": 1, "refuse": 2, "erreur": 3}
+    order = {"importable": 0, "assign": 1, "deja": 2, "refuse": 3, "erreur": 4}
     labels = {"importable": "IMPORTABLE", "assign": "À RATTACHER",
-              "refuse": "REFUSÉ", "erreur": "ERREUR"}
+              "deja": "DÉJÀ IMPORTÉ", "refuse": "REFUSÉ", "erreur": "ERREUR"}
     if not rows:
         print(f"{arr_name} : rien en attente d'import manuel")
         return

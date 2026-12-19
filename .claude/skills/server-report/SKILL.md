@@ -230,6 +230,7 @@ chemins, de hash ni de `queueId` : c'est le travail du skill
 |---|---|
 | `importable`, `assign` (à rattacher) | action requise (lancer `/manual-import`) |
 | `refuse` (vrai rejet : doublon, pas une amélioration) | action requise (purge à confirmer) |
+| `deja` (déjà importé, file jamais vidée) | action requise (`/manual-import` : retrait de la file sans toucher au torrent, **pas** une purge) |
 | `temporaire` : *« Episode has a TBA title and recently aired »* | à surveiller. Préciser la date de levée : au plus tard 48 h après la diffusion, ou plus tôt si TVDB publie le titre (`episodeTitleRequired = always`). Ne passer en action requise que si cette date est dépassée. |
 | `erreur` (l'appel `manualimport` a échoué) | action requise, rapporter le message tel quel |
 

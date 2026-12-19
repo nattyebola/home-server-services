@@ -194,13 +194,16 @@ score de profil, cross-seed ou Seerr.
   (seul un grab en recherche interactive y échappe). Il bloque surtout des
   titres français ou d'anime abrégés que l'indexeur rattache par TVDB/IMDb.
   Outillé par `scripts/manual-import.py` (`list`/`apply`/`assign`) et le skill
-  `.claude/skills/manual-import/SKILL.md`. Le script **sépare quatre familles
+  `.claude/skills/manual-import/SKILL.md`. Le script **sépare cinq familles
   et n'en importe qu'une** — celle sans rejet ni ambiguïté : une cible devinée
   écraserait le fichier d'un autre épisode, et un pack « Not a Custom Format
   upgrade » ne doit jamais être importé, seulement purgé. Un 4e cas ne se
   rattache pas du tout : titre absent du catalogue (« Unknown Movie ») — c'est
   une question pour l'utilisateur, pas un ajout d'office, le téléchargement
-  pouvant être volontairement hors arr.
+  pouvant être volontairement hors arr. 5e cas (2026-12-19) : **« file
+  already imported » seul = import fait, file jamais vidée**, pas un doublon
+  (fichiers = hardlinks du torrent) ; retrait de file avec
+  `removeFromClient=false&blocklist=false`, jamais la purge.
   **Sonarr crée une entrée de file PAR ÉPISODE d'un même téléchargement**
   (même `downloadId`), alors que `manualimport?downloadId=…` renvoie tous ses
   fichiers : interroger manualimport par entrée donnait N×N lignes pour un pack
