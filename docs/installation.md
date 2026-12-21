@@ -285,6 +285,14 @@ make provision
     | python3 -c 'import json,sys; [print(i["definitionName"], "—", i["name"]) for i in json.load(sys.stdin)]' \
     | grep -i <tracker>
   ```
+- **Tracker sans définition dans Prowlarr** : écrire un YAML Cardigann dans
+  `${DATA_ROOT}/.arr/prowlarr/config/Definitions/Custom/<id>.yml` (hors dépôt,
+  il nomme le tracker ; sauvegardé avec la config de Prowlarr), puis
+  *System → Tasks → Indexer Definition Update*. Son `id` devient le
+  `definitionName`, et le reste se déclare comme pour un autre indexeur.
+  **Provisoire** : dès que Prowlarr livre une définition officielle, supprimer
+  ce YAML ; si le `definitionName` officiel diffère, recréer l'indexeur et
+  reporter son nouvel ID dans `CROSS_SEED_INDEXER_IDS`.
 - Reporter les ID dans `CROSS_SEED_INDEXER_IDS` (`arr/.env`, l'ID est dans
   l'URL de l'indexeur), puis `make up STACK=arr`.
 

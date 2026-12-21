@@ -390,8 +390,25 @@ custom format. Récidive côté Radarr le 2026-09-29 : *Coyote vs. Acme* grabé
   `excludeRecentSearch`. Valeurs retenues : 3 j / 9 j / 30 j — la recherche
   périodique ne couvre donc **que les torrents vus il y a moins de 30 jours**.
   Le rattrapage complet se fait à la demande via `docker exec <container>
-  cross-seed search --exclude-older 999999999 --exclude-recent-search 0`,
+  cross-seed search --no-exclude-older --no-exclude-recent-search`,
   **jamais automatisé** (potentiellement des centaines de requêtes d'un coup).
+  Un nombre nu passé à ces options est lu en **millisecondes** :
+  `--exclude-older 999999999` ne vaut que 11,6 jours (vu le 2026-12-21),
+  écrire `"3650 days"`.
+- **Un indexeur ajouté n'a pas besoin de rattrapage** : tant qu'un élément n'a
+  jamais été cherché sur un indexeur actif, le préfiltre ignore `excludeOlder`
+  (`preFilter.js`, « Don't exclude if new indexer was added »), et les autres
+  indexeurs, déjà à jour, ne sont pas réinterrogés (horodatage par couple
+  élément/indexeur). La première passe `search` suivant l'ajout couvre donc
+  tout l'éligible. Vérifié le 2026-12-21 : relancée sans limite d'ancienneté
+  juste après, la recherche ne trouvait plus rien à chercher.
+- **`--torznab` en ligne de commande désactive en base les autres indexeurs**
+  (`syncWithDb` pose `active: false` sur tout ce qui n'est pas dans la liste) :
+  le démon, qui partage la base, ne chercherait plus que sur celui-là jusqu'à
+  son redémarrage. Ne pas s'en servir pour cibler un indexeur.
+- **Les épisodes isolés ne sont jamais cherchés** (428 éléments sur 611 le
+  2026-12-21, motif `it is a single episode`) : seuls films et saisons
+  complètes le sont. Un « 105 suitable » sur 611 est donc normal.
 
 ## Seerr
 
