@@ -954,10 +954,11 @@ LEGACY_RESTIC_PASSWORD_FILE = REPO_ROOT / "sauvegarde" / "restic-password"
 # Tâches de scripts/crontab qui écrivent un marqueur `date +\%s > ...` à la
 # fin d'une exécution réussie (le `&&` du cron ne l'atteint pas si une étape
 # précédente échoue) — voir cron_marker_age_seconds() et scripts/crontab.
-# La sauvegarde restic n'en fait pas partie : son propre check (âge réel du
-# dernier snapshot, ci-dessus) est plus fiable qu'un marqueur de fin de
-# script, qui ne prouve que "le script est allé jusqu'au bout", pas que le
-# snapshot produit est valide.
+# La sauvegarde restic n'en fait pas partie : elle exige les DEUX, l'âge réel
+# du dernier snapshot (ci-dessus : le marqueur seul ne prouve pas qu'un
+# snapshot valide existe) ET son marqueur `backup` (l'âge seul restait vert
+# quand le snapshot passait mais que check/prune échouaient ensuite, 4
+# dimanches de suite fin 2026). Voir render_scheduled_tasks_card().
 # 4e élément : service(s) "<project>/<service>" (mêmes clés que le `running`
 # de docker_ps_set()) qui doivent tourner pour que la tâche ait un sens —
 # scripts/crontab garde chaque ligne correspondante derrière le même check
@@ -1006,7 +1007,8 @@ SCHEDULED_TASKS = [
 ]
 BACKUP_TASK_DESCRIPTION = (
     "Le dimanche à 3 h : sauvegarde restic (dump de la base Nextcloud, données, "
-    "secrets .env, manifeste des images). Vert si le dernier snapshot a moins de 7 jours."
+    "secrets .env, manifeste des images). Vert si le dernier snapshot a moins de "
+    "7 jours et si le dernier passage est allé au bout (vérification et nettoyage compris)."
 )
 
 
@@ -1038,8 +1040,12 @@ def last_backup_age_days():
     env = {**os.environ, "RESTIC_REPOSITORY": str(RESTIC_REPO_DIR),
            "RESTIC_PASSWORD_FILE": str(password_file)}
     try:
+        # --no-lock : simple lecture. Sans lui, chaque passage (toutes les
+        # 5 min) pose un verrou, et le timeout ci-dessous tue restic par
+        # SIGKILL sans lui laisser le temps de le retirer : verrou orphelin
+        # du 28/11/2026, qui a bloqué check et prune de backup.sh 4 semaines.
         res = subprocess.run(
-            ["restic", "snapshots", "--latest", "1", "--json"],
+            ["restic", "snapshots", "--latest", "1", "--json", "--no-lock"],
             capture_output=True, text=True, timeout=30, env=env,
         )
     except (subprocess.TimeoutExpired, FileNotFoundError):
@@ -1073,9 +1079,12 @@ def render_scheduled_tasks_card(data_root, running):
     items = []
 
     backup_age_days = last_backup_age_days()
+    backup_marker_age = cron_marker_age_seconds(data_root, "backup")
+    backup_max_seconds = BACKUP_MAX_AGE_DAYS * 86400 * CRON_MARKER_SLACK
     items.append((
         "Sauvegarde restic",
-        backup_age_days is not None and backup_age_days <= BACKUP_MAX_AGE_DAYS * CRON_MARKER_SLACK,
+        backup_age_days is not None and backup_age_days * 86400 <= backup_max_seconds
+        and backup_marker_age is not None and backup_marker_age <= backup_max_seconds,
         BACKUP_TASK_DESCRIPTION,
     ))
 

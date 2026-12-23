@@ -10,6 +10,7 @@ touchent toutes les stacks.
 
 | Symptôme | Cause probable | Voir |
 |---|---|---|
+| Carte **Sauvegarde restic en rouge**, `repository is already locked` dans `sauvegarde/backup.log` | verrou restic orphelin : `check` et `prune` refusés, le snapshot passe quand même | [Sauvegarde](sauvegarde.md#pièges-connus) |
 | Un client (GNOME en ligne, Evolution, script, appli) échoue sur **`Handshake failed`** / `curl: (35)`, le navigateur marche | Traefik n'accepte que TLS 1.3 + ML-KEM ; la bibliothèque TLS du client (GnuTLS, OpenSSL < 3.5) ne l'a pas | [Traefik](traefik.md#tls--13-et-post-quantique-uniquement) |
 | **Kodi sans vignettes** sur les titres récents (présentes dans Jellyfin), `FillBuffer … SSL connect error(35)` dans `~/.kodi/temp/kodi.log` (`Stat` seul : bruit normal) | GnuTLS de Kodi refusé par Traefik : port local `127.0.0.1:8096` ou substitution d'URL absents | [Médias](medias.md#images--en-local-sans-traefik) |
 | Téléchargement fini, **jamais importé**, aucune erreur | remote path mapping absent, ou entrée `importBlocked`/`importPending` dans la file | [Téléchargement](telechargement.md#pièges-connus-1) |

@@ -108,6 +108,14 @@ changé (il le signale alors).
   il groupe aussi par liste de chemins : chaque changement de cette liste crée
   un groupe qui n'est plus jamais élagué (~10 Gio épinglés), et la rétention
   réelle retombe à un seul snapshot.
+- **Un verrou restic orphelin bloque `check` et le nettoyage**, pas le
+  snapshot. Un restic tué net (SIGKILL, OOM) laisse son verrou, et restic ne
+  le retire pas seul. Du 29/11 au 20/12/2026, chaque sauvegarde a produit son
+  snapshot puis échoué au `check` (`repository is already locked`), sans
+  `forget` ni `prune`. Depuis : `backup.sh` lance `restic unlock` au début
+  (verrous périmés seulement), le dashboard lit les snapshots en `--no-lock`,
+  et la carte n'est verte que si le marqueur `.cron-status/backup` est récent.
+  À la main : `restic unlock`, puis `make backup`.
 - **Restaurer à chaud** écraserait des bases SQLite ouvertes (arr, Jellyfin) :
   toujours `make down STACK=…` avant le `rsync`.
 - **Pièges trouvés en restaurant sur une machine vierge** (corrigés dans

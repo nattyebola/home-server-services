@@ -63,6 +63,14 @@ if ! restic snapshots >/dev/null 2>&1; then
 	restic init
 fi
 
+# Verrou orphelin : un restic tué (SIGKILL, OOM, coupure) laisse le sien, et
+# restic ne le lève pas seul. `check` et `forget --prune`, qui veulent le dépôt
+# pour eux seuls, échouaient alors chaque dimanche (du 29/11 au 20/12/2026,
+# verrou posé le 28/11). Sans `--remove-all`, `unlock` ne retire que les
+# verrous périmés (processus absent sur cette machine, ou plus de 30 min) :
+# une opération en cours n'est pas touchée.
+restic unlock
+
 echo "==> dumping nextcloud DB (consistent, not a raw copy of the bdd data dir)"
 # La base réelle de Nextcloud est "nextcloud" (POSTGRES_DB=nextcloud codé en
 # dur sur le service app, docker-compose.yml) — pas $POSTGRES_USER. nextcloud/.env
