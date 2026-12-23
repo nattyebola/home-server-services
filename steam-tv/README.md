@@ -40,6 +40,7 @@ make steam-tv-install
 | utilisateur | bloc ajouté une fois à `~/.zprofile` | `zprofile.snippet` |
 | utilisateur | presse-papiers partagé, lancé par `steam-tv` depuis le dépôt | `steam-tv-clipboard` |
 | utilisateur | pont coin / masquer → `mangoapp`, lancé par `steam-tv` depuis le dépôt | `steam-tv-fps` |
+| utilisateur | arrêt du son des jeux gelés, lancé par `steam-tv` depuis le dépôt | `steam-tv-audio` |
 | utilisateur | `~/.local/bin/mangoapp` (**compilé**) | `build-mangoapp.sh` |
 | root | `/etc/systemd/system/getty@tty3.service.d/autologin.conf` | `systemd/getty@tty3-autologin.conf` |
 | root | `/etc/systemd/system/triggerhappy.service.d/root.conf` | `systemd/triggerhappy-root.conf` |
@@ -107,8 +108,10 @@ cas). `steam-tv` gèle donc tout le groupe dès que tty3 n'est plus affichée.
 
 ```mermaid
 flowchart LR
-    run["▶️ Big Picture actif"] -->|"départ de tty3<br/>(+ 2 s)"| frz["❄️ systemctl --user freeze"]
-    frz -->|"retour sur tty3<br/>(instantané)"| thaw["systemctl --user thaw"] --> run
+    run["▶️ Big Picture actif"] -->|"départ de tty3<br/>(+ 2 s)"| cut["🔇 son des jeux débranché"]
+    cut --> frz["❄️ systemctl --user freeze"]
+    frz -->|"retour sur tty3<br/>(instantané)"| thaw["systemctl --user thaw"]
+    thaw --> plug["🔊 son rebranché"] --> run
 ```
 
 | | |
@@ -117,8 +120,9 @@ flowchart LR
 | Mécanisme | cgroup freezer, comme une mise en veille : tout s'arrête d'un bloc |
 | Gel | **2 s après la bascule** (`settle`) : `poll()` sur `/sys/class/tty/tty0/active`, que le noyau signale à chaque changement de console (repli : sondage à la seconde). Les 2 s laissent gamescope rendre l'écran ; un aller-retour plus rapide ne gèle rien |
 | Reprise | **instantanée** : ioctl `VT_WAITACTIVE` sur tty3, qui rend la main dès la bascule (repli : sondage à la seconde) |
+| Son | débranché de PipeWire **avant** le gel, rebranché **après** le dégel (~0,1 s) par `steam-tv-audio` : voir [Son des jeux gelés](#son-des-jeux-gelés) |
 | État | `systemctl --user show steam-tv.scope -p FreezerState` (`frozen` / `running`) |
-| Icône Steam dans GNOME | un clic (menu, *Quitter Steam*…) **dégèle** Steam et ses jeux : `dbus-monitor` voit l'appel D-Bus destiné au Steam du scope. Regel après 5 s sans nouveau clic |
+| Icône Steam dans GNOME | un clic (menu, *Quitter Steam*…) **dégèle** Steam et ses jeux : `dbus-monitor` voit l'appel D-Bus destiné au Steam du scope. Regel après 5 s sans nouveau clic. Le jeu reste muet pendant ce temps |
 
 Pendant le gel :
 - Steam est **hors ligne** : ni téléchargement, ni mise à jour. Il se reconnecte
@@ -138,6 +142,34 @@ Pendant le gel :
 > Télé éteinte **en restant sur tty3** : rien n'est gelé, tty3 est toujours la
 > console active (une TV éteinte reste vue « branchée » en HDMI). Revenir au
 > bureau (`Ctrl+Alt+F2`) avant d'éteindre.
+
+### Son des jeux gelés
+
+Un jeu Wine gelé garde son flux audio ouvert. Laissé branché, PipeWire continue
+de lui réclamer du son à chaque cycle (Proton 11 ouvre ses flux avec
+`prebuf=0`) et le jeu, gelé, ne lit rien :
+
+- les demandes s'empilent dans `pipewire-pulse` : **1,35 Go/h**. Le 2026-12-22,
+  18,9 Go et OOM, avec Transmission, le VPN et Sonarr/Radarr bousculés ;
+- au dégel, le jeu les reçoit toutes d'un coup, déborde de son tampon de 30 ms
+  et **reste muet**.
+
+`steam-tv-audio` arrête donc le flux avant le gel. Pas de tampon ajouté, donc
+**aucune latence en plus** en jeu.
+
+| Étape | Ce qui se passe |
+|---|---|
+| `debrancher` | note les liens du flux, les retire, et le fait passer un instant par une sortie factice (`steam-tv-parking`, détruite aussitôt) |
+| toutes les 30 s pendant le gel | recommence si WirePlumber a rebranché le flux (sortie par défaut changée, ampli allumé) |
+| `rebrancher` | remet les liens notés (`$XDG_RUNTIME_DIR/steam-tv.audio.json`) |
+
+Pourquoi la sortie factice : un flux **sans aucun lien** continue de tourner tant
+que la carte son joue autre chose (une vidéo sur le bureau). Il ne s'arrête que
+si sa dernière sortie s'arrête, d'où ce passage par une sortie où il est seul.
+
+Écartés : `pulse.idle.timeout` (plus de fuite, mais son perdu au dégel),
+`PULSE_LATENCY_MSEC` (ajoute de la latence), geler gamescope sans le jeu (le jeu
+peut continuer d'avancer).
 
 ## HDR
 
@@ -263,7 +295,9 @@ fichiers).
 | Option HDR grisée dans un jeu Proton | `DXVK_HDR` absent : le jeu ne voit pas l'écran HDR | posé par `steam-tv` ; relancer `steam-tv` si Big Picture tournait avant |
 | FSR 4 absent (pas de filigrane avec `PROTON_FSR4_INDICATOR=1`) | jeu sous un Proton de Valve, ou jeu en FSR 2.x/3.0 | GE-Proton dans *Propriétés → Compatibilité* ; sinon rien à faire |
 | Steam ne s'ouvre pas (ou reste figé) dans GNOME | l'instance de tty3 est gelée | `Ctrl+Alt+F3`, quitter Steam depuis Big Picture |
-| Big Picture figé au retour sur tty3 | le dégel n'a pas eu lieu (surveillance arrêtée) | `systemctl --user thaw steam-tv.scope` depuis GNOME ou SSH |
+| Big Picture figé au retour sur tty3 | le dégel n'a pas eu lieu (surveillance arrêtée) | `systemctl --user thaw steam-tv.scope` depuis GNOME ou SSH, puis `steam-tv/steam-tv-audio rebrancher` pour le son |
+| `pipewire-pulse` grossit de ~22 Mo/min, jusqu'à l'OOM | jeu gelé dont le flux tourne encore (`steam-tv` lancé avant le 2026-12-23, ou « un flux tourne encore » affiché sur tty3) | relancer `steam-tv` ; dans l'immédiat, repasser sur tty3 ou fermer le jeu libère la mémoire. Ne pas redémarrer `pipewire-pulse` : le jeu ne se reconnecte pas |
+| Jeu muet au retour sur tty3 | liens non remis | `steam-tv/steam-tv-audio rebrancher` ; sinon relancer le jeu |
 | Pas de compteur d'IPS sur tty3, option absente de Big Picture | Steam n'injecte pas son overlay sous gamescope ; `mangoapp` manquant | menu Performances ; `make steam-tv-install` puis relancer `steam-tv` |
 | Icône Steam de GNOME sans effet | le Steam de tty3 est gelé, et `steam-tv` lancé avant le dégel au clic | relancer `steam-tv` ; sinon `systemctl --user thaw steam-tv.scope && steam -shutdown` |
 | Le son du jeu continue hors de tty3 | jeu hors de `steam-tv.scope` (Steam ≥ 13/11/2026 : un scope par jeu) | `steam-tv` gèle aussi les `app-steam-app*.scope` ; relancer `steam-tv` |

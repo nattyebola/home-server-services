@@ -17,8 +17,24 @@ game_scopes() {
     'app-steam-app*.scope' | awk '{print $1}'
 }
 
+here=$(dirname "$(readlink -f "$0")")
+
+# Gel et dégel passent toujours par ces deux fonctions : le son des jeux est débranché
+# avant le gel et rebranché après le dégel, sinon pipewire-pulse gonfle de 1,35 Go/h et le
+# jeu revient muet (détail dans steam-tv-audio). Un échec côté son n'empêche pas le gel.
+freeze_scopes() {
+  timeout 5 "$here/steam-tv-audio" debrancher "$@"
+  systemctl --user freeze "$@" && return
+  thaw_scopes "$@"
+  return 1
+}
+thaw_scopes() {
+  systemctl --user thaw "$@"
+  timeout 5 "$here/steam-tv-audio" rebrancher
+}
+
 # Un Steam resté gelé (session précédente interrompue) ne répondrait pas à -shutdown
-systemctl --user thaw steam-tv.scope $(game_scopes) 2>/dev/null
+thaw_scopes steam-tv.scope $(game_scopes) 2>/dev/null
 
 # Un utilisateur = une seule instance de Steam : celle de GNOME doit être fermée d'abord.
 if pgrep -u "$USER" -x steam >/dev/null; then
@@ -90,6 +106,7 @@ fcntl.ioctl(fd, 0x5607, int(sys.argv[2]))' "$vt_dev" "$vt_num" 2>/dev/null
 # Icône Steam dans la barre de GNOME : un clic interroge Steam par D-Bus (menu, activation),
 # sans réponse tant qu'il est gelé. tray_watch dégèle Steam et ses jeux dès qu'un tel appel
 # lui est destiné ; pause_when_hidden les regèle après $tray_idle s sans nouveau clic.
+# Le son reste débranché : on est sur le bureau, et le regel suit.
 tray_idle=5
 tray_mark=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/steam-tv.tray
 tray_watch() {
@@ -115,15 +132,21 @@ pause_when_hidden() {
     sleep "$settle"
     vt_shown && continue
     frozen=("$scope" $(game_scopes))
-    systemctl --user freeze "${frozen[@]}" || { sleep 5; continue; }
+    freeze_scopes "${frozen[@]}" || { sleep 5; continue; }
+    audio_check=$SECONDS
     until wait_vt_shown 1; do
+      # WirePlumber rebranche un flux gelé quand la sortie audio change (ampli allumé…)
+      if (( SECONDS - audio_check >= 30 )); then
+        timeout 5 "$here/steam-tv-audio" debrancher "${frozen[@]}"
+        audio_check=$SECONDS
+      fi
       # Dégelé par un clic sur l'icône : regel après $tray_idle s sans nouveau clic
       [[ $(systemctl --user show -p FreezerState --value "$scope") == running ]] || continue
       (( $(date +%s) - $(stat -c %Y "$tray_mark" 2>/dev/null || echo 0) > tray_idle )) || continue
       frozen=("$scope" $(game_scopes))
-      systemctl --user freeze "${frozen[@]}"
+      freeze_scopes "${frozen[@]}"
     done
-    systemctl --user thaw "${frozen[@]}"
+    thaw_scopes "${frozen[@]}"
   done
 }
 pause_when_hidden &
@@ -135,7 +158,6 @@ tray_pid=$!
 trap 'pkill -P $tray_pid 2>/dev/null; kill $watch_pid $tray_pid 2>/dev/null
       systemctl --user stop "$scope" 2>/dev/null' EXIT
 
-here=$(dirname "$(readlink -f "$0")")
 clipboard=$here/steam-tv-clipboard
 fps=$here/steam-tv-fps   # coin / masquer du menu Performances → mangoapp
 

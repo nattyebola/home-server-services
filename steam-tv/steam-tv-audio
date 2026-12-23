@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Arrête le son des jeux avant le gel, le rebranche après le dégel (lancé par steam-tv).
+
+  steam-tv-audio debrancher <scope>...   avant `systemctl --user freeze`
+  steam-tv-audio rebrancher              après `systemctl --user thaw`
+
+Un flux Wine gelé mais resté branché fait réclamer du son à pipewire-pulse à chaque cycle.
+Le jeu gelé ne lit pas ces demandes : elles s'empilent (1,35 Go/h), puis arrivent toutes
+d'un coup au dégel et le son du jeu se perd. Un flux arrêté ne réclame plus rien : aucune
+fuite, aucun rattrapage, aucun tampon ajouté. Voir « Pause hors de tty3 » dans README.md.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATE = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "steam-tv.audio.json"
+PARKING = "steam-tv-parking"
+# « Internal » : absente des réglages de son. Priorités à 0 : jamais choisie par PipeWire.
+PARKING_PROPS = (
+    f"{{ factory.name=support.null-audio-sink node.name={PARKING} media.class=Audio/Sink/Internal"
+    " audio.position=[ FL FR ] object.linger=true priority.driver=0 priority.session=0 }"
+)
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+
+
+class Graph:
+    """Photo du graphe PipeWire. Les ports sont désignés par leur object.serial : un id
+    est réattribué dès que son objet disparaît, et un gel peut durer des heures."""
+
+    def __init__(self):
+        objects = json.loads(run("pw-dump").stdout)
+        by_type = {}
+        for o in objects:
+            if o.get("info"):
+                by_type.setdefault(o["type"].rsplit(":", 1)[-1], []).append(o)
+        self.cookie = by_type["Core"][0]["info"]["cookie"]  # change si PipeWire redémarre
+        self.nodes = {o["id"]: o["info"] for o in by_type.get("Node", [])}
+        ports = {o["id"]: o["info"]["props"] for o in by_type.get("Port", [])}
+        self.port_id = {props["object.serial"]: i for i, props in ports.items()}
+        self.parking = next(
+            (i for i, node in self.nodes.items() if node["props"].get("node.name") == PARKING), None)
+        self.parking_port = next(
+            (i for i, props in ports.items()
+             if props["node.id"] == self.parking and props["port.direction"] == "in"), None)
+        self.links = [  # (nœud source, port de sortie, port d'entrée)
+            (o["info"]["output-node-id"], ports[out]["object.serial"], ports[into]["object.serial"])
+            for o in by_type.get("Link", [])
+            if (out := o["info"]["output-port-id"]) in ports and (into := o["info"]["input-port-id"]) in ports
+        ]
+
+
+def wait_for(condition):
+    """Relit le graphe jusqu'à ce que `condition` soit vraie, 1 s au plus ; None sinon."""
+    deadline = time.monotonic() + 1
+    while time.monotonic() < deadline:
+        graph = Graph()
+        if condition(graph):
+            return graph
+        time.sleep(0.02)
+    return None
+
+
+def scope_pids(scopes):
+    groups = run("systemctl", "--user", "show", "-P", "ControlGroup", *scopes).stdout.split()
+    pids = set()
+    for group in groups:
+        for procs in Path("/sys/fs/cgroup" + group).rglob("cgroup.procs"):
+            pids.update(procs.read_text().split())
+    return pids
+
+
+def load(cookie):
+    try:
+        state = json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return []
+    return state["links"] if state["cookie"] == cookie else []
+
+
+def stop(node, links, parking, parking_port):
+    """Débranche un flux et l'endort.
+
+    Retirer ses liens ne suffit pas : PipeWire laisse tourner un flux sans lien tant que son
+    dernier pilote (la carte son) tourne pour une autre appli. On le fait donc passer par une
+    sortie factice où il est seul : elle s'arrête dès qu'il la quitte, et lui avec.
+    """
+    out = str(links[0][0])
+    run("pw-link", out, str(parking_port))
+    for pair in links:
+        run("pw-link", "-d", *map(str, pair))
+    wait_for(lambda g: g.nodes.get(node, {}).get("props", {}).get("node.driver-id") == parking)
+    run("pw-link", "-d", out, str(parking_port))
+    if not wait_for(lambda g: g.nodes.get(node, {}).get("state") != "running"):
+        print("steam-tv-audio : un flux tourne encore, pipewire-pulse va gonfler", file=sys.stderr)
+
+
+def disconnect(scopes):
+    graph, pids = Graph(), scope_pids(scopes)
+    playing = {
+        i for i, node in graph.nodes.items()
+        if node["props"].get("media.class") == "Stream/Output/Audio"
+        and str(node["props"].get("application.process.id")) in pids
+    }
+    found = [link for link in graph.links if link[0] in playing]
+    if not found:
+        return
+    # Rappelé pendant le gel : WirePlumber rebranche un flux si la sortie par défaut change.
+    # Le nouveau branchement remplace alors l'ancien, les autres flux gardent le leur.
+    moved = {out for _, out, _ in found}
+    links = [link for link in load(graph.cookie) if link[0] not in moved] + [link[1:] for link in found]
+    # Écrit avant de débrancher : une interruption ne laisse pas un jeu muet sans recours
+    STATE.write_text(json.dumps({"cookie": graph.cookie, "links": links}))
+
+    if graph.parking is None:
+        run("pw-cli", "create-node", "adapter", PARKING_PROPS)
+    parked = wait_for(lambda g: g.parking_port is not None)
+    if not parked:
+        sys.exit("steam-tv-audio : sortie factice non créée, son laissé branché")
+    # Un flux à la fois : à deux, le second garderait la sortie factice (et le premier) éveillée
+    for node in {link[0] for link in found}:
+        pairs = [(graph.port_id[out], graph.port_id[into]) for n, out, into in found if n == node]
+        stop(node, pairs, parked.parking, parked.parking_port)
+    run("pw-cli", "destroy", str(parked.parking))
+
+
+def reconnect():
+    if not STATE.exists():
+        return
+    graph = Graph()
+    connected = {out for _, out, _ in graph.links}
+    for out, into in load(graph.cookie):
+        # Flux fermé, sortie disparue ou déjà rebranché par WirePlumber : rien à faire
+        if out in graph.port_id and into in graph.port_id and out not in connected:
+            run("pw-link", str(graph.port_id[out]), str(graph.port_id[into]))
+    STATE.unlink()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "debrancher":
+        disconnect(sys.argv[2:])
+    elif sys.argv[1:] == ["rebrancher"]:
+        reconnect()
+    else:
+        sys.exit(__doc__)

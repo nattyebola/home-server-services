@@ -76,6 +76,7 @@ touchent toutes les stacks.
 | Steam Big Picture sur tty3 : clavier en **QWERTY**, touches volume/luminosité sans effet, ou pas de copier-coller avec GNOME | gamescope ne reprend ni la disposition, ni les touches multimédia, ni le presse-papiers de GNOME | [`steam-tv/`](../steam-tv/README.md#pièges-connus) |
 | Jeu sur tty3 : plus de son ou plus de manette après l'overlay Steam (Maj+Tab, bouton Steam) | l'overlay prend le focus, le jeu se croit en arrière-plan et ne reprend pas | [`steam-tv/`](../steam-tv/README.md#pièges-connus) |
 | Steam ne s'ouvre pas dans GNOME, ou Big Picture figé au retour sur tty3 | Big Picture est gelé hors de tty3 pour économiser ~25-30 W de GPU | [`steam-tv/`](../steam-tv/README.md#pause-hors-de-tty3) |
+| `pipewire-pulse` occupe plusieurs Go (OOM, Transmission et arr bousculés), ou jeu muet au retour sur tty3 | jeu gelé hors de tty3 dont le flux audio tourne encore | [`steam-tv/`](../steam-tv/README.md#son-des-jeux-gelés) |
 
 ## Pièges Docker transverses
 
