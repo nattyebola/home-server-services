@@ -38,6 +38,11 @@
 #     sinon on coupe le seed et on blocklist la release en place (cas
 #     The Lowdown S01, resté 7 semaines en file, constaté le 2026-12-19).
 #
+# La famille se juge fichier par fichier, mais un retrait de file ou une purge
+# porte sur TOUT le téléchargement : `list` signale ceux qui en mélangent
+# plusieurs (`downloadKinds`), pour ne pas perdre les fichiers restants ni
+# couper le seed de ceux déjà importés.
+#
 # Best-effort par arr : un Sonarr injoignable n'empêche pas le diagnostic
 # Radarr.
 import argparse
@@ -295,6 +300,11 @@ def collect(arr, api_key, only_download_id=None):
                 "queue_reasons": reasons,
                 "_candidate": candidate,
             })
+    kinds = {}
+    for row in rows:
+        kinds.setdefault(row["downloadId"], set()).add(row["kind"])
+    for row in rows:
+        row["downloadKinds"] = sorted(kinds[row["downloadId"]])
     return rows
 
 
@@ -330,6 +340,18 @@ def resolve_quality(arr, api_key, name):
     raise RuntimeError(f"qualité inconnue de {arr['container']} : {name!r}")
 
 
+def mixed_warning(kinds):
+    """Consigne pour un téléchargement dont les fichiers n'appellent pas tous
+    la même décision, None sinon."""
+    if len(kinds) < 2:
+        return None
+    if {"importable", "assign"} & set(kinds):
+        return "traiter d'abord les fichiers à importer, sans retirer ni purger l'entrée"
+    if "deja" in kinds:
+        return "retirer de la file sans toucher au torrent, jamais purger (fichiers en bibliothèque)"
+    return None
+
+
 def print_rows(rows, arr_name):
     order = {"importable": 0, "assign": 1, "deja": 2, "refuse": 3, "erreur": 4}
     labels = {"importable": "IMPORTABLE", "assign": "À RATTACHER",
@@ -348,6 +370,9 @@ def print_rows(rows, arr_name):
         if row.get("quality"):
             print(f"      qualité={row['quality']} langue(s)={','.join(row['languages']) or '—'}"
                   + ("  ⚠ langue douteuse (tag FR dans le nom)" if row["suspiciousLanguage"] else ""))
+        warning = mixed_warning(row["downloadKinds"])
+        if warning:
+            print(f"      ⚠ téléchargement mixte ({', '.join(labels[k] for k in row['downloadKinds'])}) : {warning}")
         for reason in row["reasons"]:
             print(f"      rejet : {reason}")
         for reason in row["queue_reasons"][:2]:
@@ -378,9 +403,9 @@ def cmd_list(args, env):
 
 
 def cmd_apply(args, env):
-    """N'importe QUE la catégorie « importable ». Les deux autres demandent une
-    décision : les avaler ici reviendrait à écraser un épisode au hasard ou à
-    importer un pack explicitement refusé."""
+    """N'importe QUE la catégorie « importable ». Les autres demandent une
+    décision : les avaler ici reviendrait à écraser un épisode au hasard, à
+    importer un pack explicitement refusé ou à réimporter un fichier déjà là."""
     errors, imported = [], 0
     for name, arr in ARRS.items():
         api_key = env.get(arr["key"])

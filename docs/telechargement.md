@@ -467,6 +467,8 @@ par `/media`. On retire alors le torrent **sans** ses données. Fait le
   vidé la file. Ce n'est pas un doublon : ne pas purger (le seed serait
   coupé, la release en place bloquée). `manual-import.py` la classe
   « DÉJÀ IMPORTÉ » ; on la retire de la file sans toucher au torrent.
+  Si le script signale un « téléchargement mixte » (pack importé en partie),
+  importer d'abord les fichiers restants.
 - **Un REPACK grabé puis refusé à l'import** (« Not a Custom Format upgrade »),
   sur un fichier déjà en place en mieux : symptôme du défaut
   `preferAndUpgrade`, qui fait passer le repack avant le score. Réglé à

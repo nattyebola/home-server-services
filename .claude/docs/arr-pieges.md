@@ -203,7 +203,9 @@ score de profil, cross-seed ou Seerr.
   pouvant être volontairement hors arr. 5e cas (2026-12-19) : **« file
   already imported » seul = import fait, file jamais vidée**, pas un doublon
   (fichiers = hardlinks du torrent) ; retrait de file avec
-  `removeFromClient=false&blocklist=false`, jamais la purge.
+  `removeFromClient=false&blocklist=false`, jamais la purge. La famille se
+  juge par fichier, le retrait par téléchargement : `list` signale les packs
+  **mixtes** (`downloadKinds`), à finir d'importer avant tout retrait.
   **Sonarr crée une entrée de file PAR ÉPISODE d'un même téléchargement**
   (même `downloadId`), alors que `manualimport?downloadId=…` renvoie tous ses
   fichiers : interroger manualimport par entrée donnait N×N lignes pour un pack

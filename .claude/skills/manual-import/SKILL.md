@@ -79,6 +79,15 @@ la même décision. **Ne jamais les traiter en bloc.**
 5. **ERREUR** — l'appel `manualimport` lui-même a échoué. À rapporter tel
    quel, ne pas retenter en boucle.
 
+**Téléchargement mixte** (`⚠ téléchargement mixte`, ou plusieurs valeurs dans
+`downloadKinds`) : la famille vaut pour un fichier, mais un retrait ou une
+purge porte sur tout le `downloadId`.
+
+- S'il reste un fichier importable ou à rattacher : le traiter d'abord, puis
+  relancer `list`. Retirer l'entrée avant le ferait oublier à l'arr.
+- S'il ne reste que déjà importé + refusé : retirer de la file sans toucher au
+  torrent (famille 4). Jamais la purge, qui couperait le seed.
+
 ## Comment l'utiliser
 
 Depuis la racine du repo (`server/`) :
