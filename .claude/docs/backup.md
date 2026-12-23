@@ -23,6 +23,15 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   ~10 GiB. Pire que l'espace perdu : juste après un tel changement, la
   rétention réelle retombe à un seul snapshot alors que le message annonce
   toujours 8 semaines.
+- **Verrou restic orphelin** (2026-11-28 → 2026-12-23) : le dashboard lançait
+  `restic snapshots` avec un timeout qui le tuait par SIGKILL, verrou laissé
+  en place. Le snapshot passait, `check` et `forget --prune` échouaient,
+  carte verte. Depuis : `restic unlock` au début de `backup.sh` (verrous
+  périmés seulement, **jamais `--remove-all`**), et **`--no-lock` sur toute
+  lecture automatique du dépôt**.
+- **Marqueur `.cron-status/backup` écrit par `backup.sh`**, en dernière ligne,
+  pas par la ligne cron : il vaut aussi pour `make backup`. La carte du
+  dashboard l'exige en plus de l'âge du snapshot.
 - `make restore SNAPSHOT=<id|latest>` : restaure dans un dossier à part et
   affiche les étapes manuelles — ne touche jamais le live automatiquement.
 - **Mot de passe restic dans `~/.config/server-restic-password`** (hors du

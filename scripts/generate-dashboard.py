@@ -956,7 +956,8 @@ LEGACY_RESTIC_PASSWORD_FILE = REPO_ROOT / "sauvegarde" / "restic-password"
 # précédente échoue) — voir cron_marker_age_seconds() et scripts/crontab.
 # La sauvegarde restic n'en fait pas partie : elle exige les DEUX, l'âge réel
 # du dernier snapshot (ci-dessus : le marqueur seul ne prouve pas qu'un
-# snapshot valide existe) ET son marqueur `backup` (l'âge seul restait vert
+# snapshot valide existe) ET le marqueur `backup`, écrit par backup.sh et non
+# par la ligne cron (l'âge seul restait vert
 # quand le snapshot passait mais que check/prune échouaient ensuite, 4
 # dimanches de suite fin 2026). Voir render_scheduled_tasks_card().
 # 4e élément : service(s) "<project>/<service>" (mêmes clés que le `running`

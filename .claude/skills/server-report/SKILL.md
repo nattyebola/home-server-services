@@ -48,7 +48,7 @@ export RESTIC_REPOSITORY="$PWD/sauvegarde/restic-repo"
 # le mot de passe vit hors du repo depuis un durcissement de backup.sh —
 # `sauvegarde/restic-password` est l'ancien emplacement, encore accepté en repli
 export RESTIC_PASSWORD_FILE="$HOME/.config/server-restic-password"
-restic snapshots --latest 3
+restic snapshots --latest 3 --no-lock
 ```
 
 ## 3. Cron / tâches planifiées

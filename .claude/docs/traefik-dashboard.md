@@ -413,11 +413,12 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
 - **Carte « Tâches planifiées »** : une ligne par tâche de `scripts/crontab`,
   point vert si elle a tourné avec succès il y a moins de temps que
   l'intervalle attendu de son cron, rouge sinon. Deux mécanismes de détection :
-  - **Sauvegarde restic** : âge réel du dernier snapshot
-    (`restic snapshots --latest 1`) — plus fiable qu'un marqueur de fin de
-    script, qui ne prouve que « le script est allé au bout », pas que le
-    snapshot est valide.
-  - **Les autres** : chaque ligne de `scripts/crontab` écrit
+  - **Sauvegarde restic** : les deux à la fois. L'âge réel du dernier
+    snapshot (`restic snapshots --latest 1 --no-lock`) : un marqueur seul ne
+    prouve pas qu'un snapshot existe. Et le marqueur `backup`, écrit par
+    `backup.sh` lui-même : l'âge seul est resté vert 4 semaines alors que
+    `check` et `prune` échouaient. `--no-lock` obligatoire (voir `backup.md`).
+  - **Les autres** : leur ligne de `scripts/crontab` écrit
     `date +\%s > __DATA_ROOT__/.cron-status/<nom>` en fin de chaîne `&&`
     (donc jamais atteint si une étape échoue) ; `cron_marker_age_seconds()`
     compare à l'intervalle de `SCHEDULED_TASKS`, codé en dur par tâche

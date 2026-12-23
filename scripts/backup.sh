@@ -257,3 +257,10 @@ restic forget --group-by host --keep-weekly 8 --prune
 # snapshot, et le tag restic `commit-<sha>` ci-dessus.
 
 echo "==> done: $(restic snapshots --latest 1 --compact)"
+
+# Marqueur lu par la carte « Tâches planifiées » du dashboard. Écrit ici, et
+# non dans la ligne cron comme les autres tâches, pour valoir aussi pour
+# `make backup`. `set -e` : jamais atteint si une étape a échoué. mkdir : sur
+# une machine neuve, `make backup` passe avant `make cron-install`.
+mkdir -p "$DATA_ROOT/.cron-status"
+date +%s >"$DATA_ROOT/.cron-status/backup"

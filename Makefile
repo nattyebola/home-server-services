@@ -406,8 +406,6 @@ test: ## — lance les tests des chemins destructifs de clearr (stdlib, rien à 
 # digest manifest) — see scripts/backup.sh. Also run by cron, see CLAUDE.md.
 backup: require-env-shared ## — sauvegarde restic (aussi faite par cron le dimanche à 3 h)
 	@scripts/backup.sh
-	@# Même marqueur que la ligne cron : une sauvegarde manuelle réussie remet la carte au vert.
-	@root=$$(grep '^DATA_ROOT=' .env.shared | cut -d= -f2-); date +%s > "$$root/.cron-status/backup"
 
 # restore a restic snapshot to sauvegarde/restore-<snapshot>/ and print the
 # manual steps to bring it back — see scripts/restore.sh. Pas de
