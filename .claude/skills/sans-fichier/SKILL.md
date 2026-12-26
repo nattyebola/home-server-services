@@ -33,7 +33,8 @@ Dates de référence :
 
 - **série** : le plus ancien épisode voulu (suivi, diffusé) ;
 - **film** : la première sortie numérique ou physique. Sans aucune date,
-  on se fie au statut Radarr `released` (vieux documentaires).
+  on se fie au statut Radarr `released` (vieux documentaires), seulement
+  si la sortie en salle a plus d'un an (`THEATRICAL_FALLBACK_DAYS`).
 
 Les spéciaux (saison 0) sont ignorés.
 

@@ -581,7 +581,10 @@ ou aux connexions arr → Jellyfin.
   « disponible » dès la salle, où il n'existe que des CAM refusées ; le
   2026-10-19, les 7 recherches Radarr étaient toutes des films seulement en
   salle. `movie_release()` est partagée avec `sans_fichier.py` (une seule
-  définition de « sorti »). Sonarr n'a pas besoin de l'équivalent : son
+  définition de « sorti »). Sans aucune date numérique ni physique, le statut
+  Radarr `released` ne vaut que si la salle a plus d'un an
+  (`THEATRICAL_FALLBACK_DAYS`, 2026-12-26) : Radarr le donne aussi à un film
+  récent resté en salle (*Sekiro: No Defeat*). Sonarr n'a pas besoin de l'équivalent : son
   `wanted/missing` ne renvoie que des épisodes déjà diffusés.
   **`MIN_RESEARCH_INTERVAL_DAYS = 6`** (2026-10-20, 14 auparavant = un lundi
   sur deux) : chaque manquant est retenté à chaque passage hebdomadaire ;

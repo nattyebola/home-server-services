@@ -93,6 +93,10 @@ MAX_ANIME_SEASON_EPISODES = 26
 # plafond ci-dessus peut encore repousser un item d'une semaine.
 MIN_RESEARCH_INTERVAL_DAYS = 6
 
+# Âge minimal de la sortie en salle pour croire Radarr quand il dit
+# « released » sans date numérique ni physique, voir movie_release().
+THEATRICAL_FALLBACK_DAYS = 365
+
 
 def load_env_file(path):
     values = {}
@@ -242,8 +246,10 @@ def parse_date(value):
 
 def movie_release(movie):
     """Date de sortie utile = première sortie numérique ou physique. Sans elle,
-    on s'en remet au statut Radarr (« released » sans date = sortie ancienne,
-    ex. un documentaire de 1997). Une sortie en salle seule ne compte pas :
+    on s'en remet au statut Radarr « released », mais seulement si la sortie
+    en salle a plus de THEATRICAL_FALLBACK_DAYS (ex. un documentaire de 1997) :
+    Radarr donne aussi ce statut à un film récent resté en salle (Sekiro: No
+    Defeat, 2026-12-26). Une sortie en salle seule ne compte pas :
     il n'en existe que des CAM, que les profils refusent. Partagée avec
     .claude/skills/sans-fichier/sans_fichier.py, pour que les deux s'accordent
     sur ce qui est « sorti »."""
@@ -252,8 +258,11 @@ def movie_release(movie):
     if dates:
         return min(dates)
     if movie.get("status") == "released":
-        return parse_date(movie.get("inCinemas")) or datetime.datetime(
+        theatrical = parse_date(movie.get("inCinemas")) or datetime.datetime(
             movie.get("year") or 1900, 1, 1, tzinfo=datetime.timezone.utc)
+        age = datetime.datetime.now(datetime.timezone.utc) - theatrical
+        if age > datetime.timedelta(days=THEATRICAL_FALLBACK_DAYS):
+            return theatrical
     return None
 
 
