@@ -8,14 +8,14 @@ RESTRICTED_NETWORK := traefik-restricted
 # Sous-réseau FIXE : c'est le TRUSTED_PROXIES d'ernest/.env (même valeur).
 ERNEST_NETWORK := traefik-ernest
 ERNEST_SUBNET := 172.31.254.0/28
-STACKS := traefik jellyfin nextcloud vpn arr seerr komga ernest
+STACKS := traefik jellyfin nextcloud vpn arr seerr komga ernest minecraft-server
 
 # Stacks parcourues par `update-all`. traefik y est EN DERNIER : sa mise à jour
 # coupe brièvement le reverse proxy (accepté explicitement le 2026-08-29), donc
 # autant que ça arrive une fois, à la fin, et pas au milieu d'une boucle qu'une
 # stack suivante pourrait faire échouer. Le dashboard est régénéré après, il
 # reflète donc l'état d'après redémarrage.
-UPDATE_STACKS := nextcloud vpn jellyfin arr seerr komga ernest traefik
+UPDATE_STACKS := nextcloud vpn jellyfin arr seerr komga ernest minecraft-server traefik
 
 .PHONY: help require-env-shared network up down restart restart-all config logs update rebuild update-all backup restore cron-install dashboard-refresh clearr arr-overrides search-missing stalled-torrents mark-finales kodi-install gnome-install steam-tv-install api-keys provision switch-lan-only-middleware check-isolation test
 

@@ -61,6 +61,9 @@ touchent toutes les stacks.
 | clearr : un onglet (BD, Séries, Animés, Films) a disparu | son service (Komga, Sonarr, Radarr) ne répond pas ; cache de 30 s après un `make up` | [clearr](clearr.md#pièges-connus) |
 | Un port paraît ouvert au WAN quand on teste depuis le serveur | `/etc/hosts` fait résoudre le domaine vers l'IP LAN | [Installation](installation.md#hôte--etchosts) |
 | Un service plante en boucle sur `Permission denied` / `EACCES` au premier démarrage | dossier de données créé en root par Docker (démarré sans `make up`) | [plus bas](#arborescences-fantômes-en-root) |
+| Minecraft : **version incompatible** ou connexion refusée | client dans une autre version que `VERSION`, ou serveur éteint (c'est son état normal) | [Minecraft](minecraft.md) |
+| Minecraft : un joueur se retrouve avec un **inventaire vide** | pseudo différent (majuscules comprises), ou `ONLINE_MODE` repassé à `TRUE` | [Minecraft](minecraft.md#pièges-connus) |
+| `minecraft-server-minecraft-1` absent ou `Exited` après un **redémarrage de la machine** | voulu (`restart: "no"`) : `make up STACK=minecraft-server` | [Minecraft](minecraft.md) |
 | BD illisible dans Komga | `.cbr` en RAR5 ou archive « solid » | [Komga](komga.md#pièges-connus) |
 | Nextcloud ou Transmission en **502** juste après un `make up` | un relais nginx garde l'ancienne IP du conteneur recréé derrière lui (corrigé le 2026-09-29 : `restart: true` sur `nextcloud/web`, résolution dynamique sur `vpn/proxy` et `vpn/webproxy`) | [Nextcloud](nextcloud.md#pièges-connus) |
 | Plus de nouveaux articles dans **Nextcloud News**, aucune erreur | `useCronUpdates` à faux : le job horaire sort sans rien faire | [Nextcloud](nextcloud.md#pièges-connus) |

@@ -69,7 +69,7 @@ if [ "$PUB" = "$EXIT" ]; then echo "$VPN ne sort pas par le tunnel : sonde WAN i
 
 echo "== 1. Internet -> IP publique de la maison (ports TCP)"
 for p in 22 80 443; do res ouvert "$(probe "$VPN" "$PUB" $p)" "port $p (redirigé par la box)"; done
-for p in 21 23 25 53 445 631 2468 3389 5055 5432 6379 7878 8000 8080 8082 8096 8118 8443 8989 9091 9696 25600 27036 40125; do
+for p in 21 23 25 53 445 631 2468 3389 5055 5432 6379 7878 8000 8080 8082 8096 8118 8443 8989 9091 9696 25565 25600 27036 40125; do
   res fermé "$(probe "$VPN" "$PUB" $p)" "port $p"
 done
 

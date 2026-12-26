@@ -1,0 +1,62 @@
+services:
+  minecraft:
+    # Serveur Minecraft Java du LAN, démarré à la demande (`make up` quand les
+    # enfants jouent, `make down` après) — voir docs/minecraft.md.
+    image: itzg/minecraft-server:latest
+    # Pas `unless-stopped` comme le reste du dépôt : oublié allumé, il ne doit
+    # pas revenir tout seul au redémarrage de la machine.
+    restart: "no"
+    # L'image démarre sinon en root pour chowner /data, puis descend en
+    # privilège : inutile ici, `make up` crée déjà le dossier au bon uid, et ça
+    # évite tout cap_add.
+    user: "${PUID}:${PGID}"
+    # `stop` = enregistrement complet du monde. L'image se laisse 60 s
+    # (STOP_DURATION) ; les 10 s par défaut de Docker le couperaient en route.
+    stop_grace_period: 90s
+    environment:
+      # Licence Mojang, à accepter soi-même (minecraft-server/.env). Lue
+      # seulement si /data/eula.txt n'existe pas.
+      EULA: "${MINECRAFT_EULA:-}"
+      # Version du JEU figée, contrairement à l'image : les clients doivent
+      # avoir exactement la même, et ouvrir un monde dans une version plus
+      # récente le convertit sans retour possible. Marche à suivre pour en
+      # changer : docs/minecraft.md.
+      VERSION: "26.4.1"
+      MEMORY: 2G
+      LEVEL: "${MINECRAFT_LEVEL:-world}"
+      # Comptes hors ligne : l'identifiant d'un joueur est calculé depuis son
+      # pseudo. Repasser à TRUE donnerait d'autres identifiants, donc des
+      # inventaires vides. En contrepartie AUCUNE authentification : n'importe
+      # qui prend le pseudo d'un opérateur, d'où le bind sur l'IP LAN plus bas.
+      # Ne pas ajouter OPS/WHITELIST : l'image les résout auprès de Mojang, donc
+      # avec les mauvais identifiants. Passer par ops.json ou `/op` en jeu.
+      ONLINE_MODE: "FALSE"
+      # RCON (enregistrement avant sauvegarde, console) reste actif, avec le mot
+      # de passe aléatoire que l'image tire à chaque démarrage : rien à stocker,
+      # `docker exec … rcon-cli` le connaît. Ne jamais publier son port 25575.
+    volumes:
+      - ${DATA_ROOT}/.minecraft:/data
+      - /etc/localtime:/etc/localtime:ro
+    # Hors Traefik (protocole TCP propre au jeu). Un port publié par Docker
+    # contourne le pare-feu de l'hôte : IP précise plutôt que 0.0.0.0, qui
+    # ouvrirait aussi l'IPv6. Défaut 127.0.0.1 (hôte seul), même principe que
+    # WEBPROXY_HOST_IP de vpn/. Ne jamais rediriger ce port sur la box.
+    ports:
+      - "${MINECRAFT_HOST_IP:-127.0.0.1}:25565:25565"
+    # Vrai ping du protocole Minecraft, fourni par l'image. start_period large :
+    # premier démarrage = téléchargement du jeu + conversion du monde.
+    healthcheck:
+      test: ["CMD", "mc-health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"

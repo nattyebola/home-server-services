@@ -45,6 +45,11 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   `jellyfin/.env`, qui porte les identifiants dont `make provision` a besoin)
   n'existerait sinon **nulle part ailleurs que sur ce disque** — gitignoré et
   non sauvegardé. La boucle rend le prochain couvert par construction.
+- **Minecraft** : s'il tourne, `save-off` + `save-all flush` par RCON avant le
+  snapshot, `save-on` juste après (et par `trap` en cas d'échec). Best-effort :
+  RCON muet n'annule pas la sauvegarde. `.minecraft` n'est passé à restic que
+  s'il existe (un chemin absent met restic en erreur). Snapshot + restauration
+  exercés le 2026-12-26 sur un dépôt jetable.
 - Délibérément **pas** sauvegardés : `library` (media, re-téléchargeable via
   arr), `.transmission/data`, `.jellyfin/cache` — énormes et jetables.
 - **Exclusions internes aux arborescences sauvegardées** (tableau `excludes`

@@ -115,6 +115,7 @@ cp traefik/.env.example    traefik/.env      # ACME_EMAIL
 cp nextcloud/.env.example  nextcloud/.env    # POSTGRES_*, NEXTCLOUD_ADMIN_*
 cp vpn/.env.example        vpn/.env          # OPENVPN_USERNAME/PASSWORD, WEBPROXY_HOST_IP (IP LAN, ou vide = hôte seul)
 cp arr/.env.example        arr/.env          # clés API : remplies aux étapes 14 et 18
+cp minecraft-server/.env.example minecraft-server/.env   # facultatif : licence, IP LAN, monde
 ```
 
 ### 5. Config OpenVPN *(si stack `vpn`)*
@@ -211,6 +212,9 @@ de données montés par la stack, au nom de l'utilisateur qui lance `make` :
 laissés à Docker, ils naîtraient en root et presque tous les services
 planteraient en boucle sur `Permission denied` (vérifié sur une installation
 neuve le 2026-09-29).
+
+[Minecraft](minecraft.md) est indépendant du reste et facultatif :
+`make up STACK=minecraft-server`, seulement quand on veut jouer.
 
 ## ③ Provisionnement
 

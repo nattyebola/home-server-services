@@ -131,6 +131,8 @@ echo "     make down STACK=jellyfin && mkdir -p ${DATA_ROOT}/.jellyfin/config/ &
 echo "     make down STACK=seerr && mkdir -p ${DATA_ROOT}/.seerr/config/ && rsync -a --delete ${TARGET}${SRC_DATA}/.seerr/config/ ${DATA_ROOT}/.seerr/config/"
 echo "     make down STACK=vpn && mkdir -p ${DATA_ROOT}/.transmission/config/ && rsync -a --delete ${TARGET}${SRC_DATA}/.transmission/config/ ${DATA_ROOT}/.transmission/config/"
 echo "     make down STACK=komga && mkdir -p ${DATA_ROOT}/.komga/config/ && rsync -a --delete ${TARGET}${SRC_DATA}/.komga/config/ ${DATA_ROOT}/.komga/config/"
+[ -d "${TARGET}${SRC_DATA}/.minecraft" ] &&
+	echo "     make down STACK=minecraft-server && mkdir -p ${DATA_ROOT}/.minecraft/ && rsync -a --delete ${TARGET}${SRC_DATA}/.minecraft/ ${DATA_ROOT}/.minecraft/"
 echo "   (mkdir -p : sur une machine neuve les dossiers parents n'existent pas, et"
 echo "   rsync ne crée que le dernier niveau.)"
 echo "   Restaurer à chaud écraserait des fichiers qu'un service a ouverts —"

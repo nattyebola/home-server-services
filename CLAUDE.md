@@ -4,7 +4,7 @@ Infra as code de services home server (Docker Compose + Traefik + Makefile).
 
 **Doc humaine : `docs/`, une page par thème**, indexée dans `README.md`
 (installation, exploitation, architecture, traefik, telechargement, medias,
-clearr, komga, nextcloud, sauvegarde, depannage). C'est là que vit le
+clearr, komga, minecraft, nextcloud, sauvegarde, depannage). C'est là que vit le
 *pourquoi* des choix. Ce fichier ne garde que les règles transverses, en une
 ligne chacune, pour ne pas relitiger une décision prise ni répéter un piège.
 
@@ -112,6 +112,14 @@ Ne pas proposer d'y revenir sans demande explicite de l'utilisateur.
   **Kavita essayé et écarté le 2026-10-12** (série = nom de fichier, jamais
   le dossier : bibliothèque éclatée), détail dans `docs/komga.md`.
 
+- **Minecraft (`minecraft-server/`, 2026-12-26) : LAN seulement, à la demande.**
+  `restart: "no"` et stack éteinte = état normal, pas une panne. Version du
+  JEU figée (= celle des clients, conversion du monde sans retour), image en
+  `:latest`. `ONLINE_MODE=FALSE` (inventaires liés au pseudo), donc aucune
+  authentification : jamais `0.0.0.0`, ni redirection sur la box, ni
+  `OPS`/`WHITELIST`. Pas de carte au dashboard (hors Traefik). Détail :
+  `docs/minecraft.md`.
+
 ### Repo public et historique git
 
 - **Repo public** (`nattyebola/home-server-services`, remote `origin` par
@@ -211,7 +219,7 @@ server/
 │                           askpass.sh (sudo sans terminal : fenêtre GNOME),
 │                           wan-audit.py (ce qui a réussi depuis le WAN),
 │                           check-isolation.sh
-├── traefik/ jellyfin/ nextcloud/ vpn/ arr/ seerr/ komga/ ernest/   une stack par dossier
+├── traefik/ jellyfin/ nextcloud/ vpn/ arr/ seerr/ komga/ ernest/ minecraft-server/   une stack par dossier
 │   └── arr/{clearr,profiles,cross-seed,scripts}/
 ├── dashboard/              templates/ + assets/ ; html/ généré
 ├── kodi/, gnome/, steam-tv/ postes clients (addon Kodi, extension GNOME Govee,

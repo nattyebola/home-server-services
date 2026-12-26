@@ -31,6 +31,7 @@ flowchart LR
 | `arr/profiles/prowlarr-indexers.json`, les `docker-compose.override.yml`, `vpn/custom/` (config OpenVPN) | |
 | **Manifeste des digests d'images** : les tags étant `:latest`, c'est lui qui dit quelle version tournait | |
 | Ernest : base `app` et ses rôles (même méthode que Nextcloud), `${DATA_ROOT}/.ernest` (clone avec `secrets/` et `.env.local`, fichiers des comptes, `var/`) | `.ernest/postgres` : données vivantes, couvertes par le dump |
+| Minecraft : monde, `ops.json`, `server.properties` (écritures suspendues pendant le snapshot si le serveur est allumé) | Jeu, bibliothèques et logs Minecraft, retéléchargés au démarrage |
 
 **Critère de tri** : ce qui change chaque semaine coûte à chaque snapshot, le
 reste est dédupliqué et ne coûte qu'une fois.

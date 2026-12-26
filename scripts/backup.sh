@@ -37,7 +37,7 @@ export RESTIC_PASSWORD_FILE
 
 # Toutes les stacks du Makefile (STACKS) : komga y manquait, son digest
 # n'apparaissait donc pas dans le manifeste d'images.
-STACKS="traefik jellyfin nextcloud vpn arr seerr komga ernest"
+STACKS="traefik jellyfin nextcloud vpn arr seerr komga ernest minecraft-server"
 
 compose_for() {
 	local stack="$1"; shift
@@ -211,7 +211,31 @@ excludes=(
 	--exclude "$DATA_ROOT/.jellyfin/config/metadata"
 	# Données vivantes de Postgres d'Ernest : couvertes par ernest-db.sql.
 	--exclude "$DATA_ROOT/.ernest/postgres"
+	# Jeu et bibliothèques Minecraft, retéléchargés au démarrage par l'image.
+	--exclude "$DATA_ROOT/.minecraft/*.jar"
+	--exclude "$DATA_ROOT/.minecraft/libraries"
+	--exclude "$DATA_ROOT/.minecraft/versions"
+	--exclude "$DATA_ROOT/.minecraft/logs"
 )
+
+# Minecraft : stack facultative, absente d'une installation qui ne s'en sert
+# pas — restic sort en erreur sur un chemin inexistant.
+optional_dirs=()
+[ -d "$DATA_ROOT/.minecraft" ] && optional_dirs+=("$DATA_ROOT/.minecraft")
+
+# Serveur allumé pendant la sauvegarde : il réécrit ses fichiers de région en
+# continu, restic en copierait un à moitié écrit. On enregistre tout, puis on
+# suspend les écritures le temps du backup ; le trap les rétablit même si une
+# étape échoue. Serveur éteint (cas normal) : rien à faire.
+minecraft_rcon() { compose_for minecraft-server exec -T minecraft rcon-cli "$@"; }
+if "$REPO_ROOT/scripts/require-running.sh" minecraft-server/minecraft; then
+	echo "==> pausing minecraft world saves"
+	trap 'minecraft_rcon save-on || true' EXIT
+	# Best-effort : un serveur encore en train de démarrer ne répond pas, ce
+	# n'est pas une raison pour perdre toute la sauvegarde de la semaine.
+	{ minecraft_rcon save-off && minecraft_rcon save-all flush; } ||
+		echo "minecraft ne répond pas — monde sauvegardé à chaud" >&2
+fi
 
 restic backup \
 	"${excludes[@]}" \
@@ -223,8 +247,15 @@ restic backup \
 	"$DATA_ROOT/.komga/config" \
 	"$DATA_ROOT/.transmission/config" \
 	"$DATA_ROOT/.ernest" \
+	"${optional_dirs[@]}" \
 	"$STAGING_DIR" \
 	--tag weekly --tag "commit-$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
+
+# Sans attendre la fin du script : `check` et `prune` durent plusieurs minutes.
+if [ -n "$(trap -p EXIT)" ]; then
+	minecraft_rcon save-on || true
+	trap - EXIT
+fi
 
 # Le dump n'a plus de raison d'exister une fois dans le dépôt chiffré. Il
 # était conservé indéfiniment (543 Mo en clair) entre deux sauvegardes.

@@ -27,6 +27,8 @@ flowchart LR
         Trans["🧲 Transmission"]
     end
 
+    LAN -.->|"25565, à la demande"| Mc["⛏️ Minecraft"]
+
     Traefik --> public
     Traefik -.->|"filtre LAN"| lan
     Trans ==>|"tunnel"| VPN(("🔒 VPN"))
@@ -45,6 +47,7 @@ flowchart LR
 | 🧲 | [Transmission](docs/telechargement.md#vpn--transmission) | client torrent derrière VPN | `transmission.DOMAIN` | LAN |
 | 🤖 | [Prowlarr, Sonarr, Radarr](docs/telechargement.md#prowlarr-sonarr-radarr) | indexeurs, suivi et import séries/films | `prowlarr.` `sonarr.` `radarr.DOMAIN` | LAN |
 | 🧹 | [clearr](docs/clearr.md) | supprimer torrent + bibliothèque sans re-téléchargement | `clearr.DOMAIN` | LAN |
+| ⛏️ | [Minecraft](docs/minecraft.md) | serveur de jeu, allumé à la demande | IP LAN, port 25565 | LAN |
 
 Sans interface : cross-seed, la sauvegarde restic et les tâches
 cron. Le parcours complet d'une demande, de Seerr jusqu'à Kodi, est décrit
@@ -63,6 +66,7 @@ dans [Téléchargement](docs/telechargement.md#le-parcours-dun-téléchargement)
 | 🧹 [clearr](docs/clearr.md) | suppression propre |
 | 📚 [Komga](docs/komga.md) | BD lues directement depuis les données seedées |
 | 🤖 [Ernest](docs/ernest.md) | assistant IA : clone dédié, surcouche, premier compte, mise à jour |
+| ⛏️ [Minecraft](docs/minecraft.md) | allumer, éteindre, se connecter, changer de version |
 | ☁️ [Nextcloud](docs/nextcloud.md) | services, `occ`, flux News |
 | 💾 [Sauvegarde](docs/sauvegarde.md) | ce qui est sauvegardé, restauration |
 | 🩺 [Dépannage](docs/depannage.md) | du symptôme à la cause, pièges Docker, WSL2 |

@@ -76,6 +76,10 @@ SOURCES = {
     "ernest/worker": {"skip": True},
     "ernest/sandbox": {"repo": None, "tier": "infra",
                        "notes": "https://github.com/nattyebola/ernest-harness/compare/<from>...<to>"},
+    # Le label de version vaut toujours « java25 ». La version du JEU, elle, est
+    # figée dans le compose : elle ne bouge jamais par un `make update`.
+    "minecraft-server/minecraft": {"version": "env:JAVA_VERSION", "repo": None, "tier": "infra",
+                                   "notes": "https://github.com/itzg/docker-minecraft-server/releases"},
 }
 
 
