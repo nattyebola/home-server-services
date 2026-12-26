@@ -1463,7 +1463,16 @@ def write_atomically(dest, data):
 
     Remplacer le fichier ne gêne pas nginx : c'est le DOSSIER dashboard/html/
     qui est monté (cf. traefik/docker-compose.yml), il voit donc le nouvel
-    inode ; un montage de fichier resterait, lui, figé sur l'ancien."""
+    inode ; un montage de fichier resterait, lui, figé sur l'ancien.
+
+    Contenu identique : on ne touche à rien. nginx calcule l'ETag sur la date du
+    fichier, donc réécrire un logo inchangé le faisait retélécharger par le
+    navigateur après chaque régénération, au lieu d'un 304."""
+    try:
+        if dest.read_bytes() == data:
+            return
+    except FileNotFoundError:
+        pass
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as f:
