@@ -111,7 +111,7 @@ make network
 ### 4. Secrets de chaque stack
 
 ```sh
-cp traefik/.env.example    traefik/.env      # ACME_EMAIL
+cp traefik/.env.example    traefik/.env      # ACME_EMAIL, TLS_PQ_ONLY (0 = accepter les clients TLS sans ML-KEM)
 cp nextcloud/.env.example  nextcloud/.env    # POSTGRES_*, NEXTCLOUD_ADMIN_*
 cp vpn/.env.example        vpn/.env          # OPENVPN_USERNAME/PASSWORD, WEBPROXY_HOST_IP (IP LAN, ou vide = hôte seul)
 cp arr/.env.example        arr/.env          # clés API : remplies aux étapes 14 et 18

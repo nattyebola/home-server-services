@@ -62,6 +62,11 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   **GnuTLS d'Ubuntu n'a pas ML-KEM**, donc GNOME Online Accounts → Nextcloud
   et un client GnuTLS du LAN (via la box) sont cassés ; « si ça exclut des
   bots, c'est gagnant ». Ne pas proposer de rouvrir `X25519` sans demande.
+  **Débrayable** par `TLS_PQ_ONLY=0` (`traefik/.env`, 2026-12-27) : `tls.yml`
+  est un template Go qui lit la variable. Seul `0` ouvre (fermé par défaut,
+  même sur une faute de frappe) ; TLS 1.3 exigé dans les deux cas. Un template
+  est rendu commentaires compris : pas de doubles accolades dans ce fichier.
+  `serversTransport`, statique donc sans template, reste toujours strict.
   Vérifié : arr → Jellyfin (test de notification), conteneurs OpenSSL 3.5,
   curl de l'hôte (OpenSSL 4). Un client refusé ne laisse **aucune trace** dans
   l'access log (échec avant HTTP). Diagnostiquer un client : capture des

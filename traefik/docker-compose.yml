@@ -70,6 +70,9 @@ services:
       - socket-proxy
     environment:
       - TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL=${ACME_EMAIL}
+      # Lue par le template dynamic/tls.yml : 0 rouvre l'échange de clés
+      # classique, tout le reste (vide compris) = post-quantique seul.
+      - TLS_PQ_ONLY=${TLS_PQ_ONLY:-1}
     ports:
       - "80:8080"
       - "443:8443"

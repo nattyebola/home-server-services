@@ -110,6 +110,7 @@ trafic enregistré aujourd'hui ne sera pas déchiffrable demain.
 | Réglage | Où | Effet |
 |---|---|---|
 | `tls.options.default` | `traefik/dynamic/tls.yml` (versionné, chargé à chaud) | tous les routeurs |
+| `TLS_PQ_ONLY` | `traefik/.env` | `0` rouvre l'échange classique ([ci-dessous](#rouvrir-léchange-classique)) |
 | `serversTransport` | `traefik/traefik.yml` (statique : `make restart STACK=traefik`) | Traefik → backends ; sans effet réel (backends en HTTP), fait taire l'avertissement |
 
 | Client | Passe ? |
@@ -123,11 +124,28 @@ trafic enregistré aujourd'hui ne sera pas déchiffrable demain.
 > [!WARNING]
 > Un client refusé ne voit qu'un échec de poignée de main
 > (`Handshake failed`, `alert handshake failure`, `curl: (35)`), sans rien
-> dans le journal d'accès de Traefik. Pas de repli possible : rouvrir
-> l'échange classique (`X25519`) se fait dans `tls.yml`, pour tous les
-> routeurs, ou par une option TLS dédiée sur le routeur concerné.
+> dans le journal d'accès de Traefik. Pour le laisser passer : `TLS_PQ_ONLY=0`
+> (tous les routeurs), ou une option TLS dédiée sur le routeur concerné.
 
-**GNOME du serveur par OpenSSL** (2026-12-11). Ubuntu ne fournit que le
+### Rouvrir l'échange classique
+
+| `TLS_PQ_ONLY` (`traefik/.env`) | Échanges de clés acceptés |
+|---|---|
+| `1`, vide, absente ou toute autre valeur | ML-KEM seul (défaut) |
+| `0` | ML-KEM, plus `X25519`, `P-256` et `P-384` |
+
+```bash
+make up STACK=traefik    # recrée Traefik : coupure de quelques secondes
+```
+
+TLS 1.3 reste exigé dans les deux cas. Avec `0`, un navigateur à jour négocie
+toujours ML-KEM ; seuls les clients qui ne l'ont pas passent en classique, et
+leur trafic enregistré redevient exposé au « déchiffrer plus tard ». Traefik
+le rappelle au démarrage (`TLS options "default": … not post-quantum`).
+
+### GNOME du serveur par OpenSSL
+
+Depuis le 2026-12-11. Ubuntu ne fournit que le
 module GnuTLS de glib-networking ; son module OpenSSL, compilé à la main,
 fait passer toutes les applis GLib de la session (comptes en ligne,
 Evolution, gvfs) par l'OpenSSL de l'hôte, qui a ML-KEM.
@@ -155,7 +173,7 @@ Vérifier :
 
 ```bash
 echo | openssl s_client -connect nextcloud.DOMAIN:443 2>/dev/null | grep "Negotiated TLS1.3 group"   # X25519MLKEM768
-curl -s -o /dev/null -w '%{http_code}\n' --curves X25519:P-256 https://nextcloud.DOMAIN/            # 000 = refusé
+curl -s -o /dev/null -w '%{http_code}\n' --curves X25519:P-256 https://nextcloud.DOMAIN/            # 000 = refusé (sauf TLS_PQ_ONLY=0)
 ```
 
 ## HTTP/3 et Early Hints

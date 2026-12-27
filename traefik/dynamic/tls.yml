@@ -7,6 +7,11 @@
 # ne l'ont pas, et c'est voulu. Versionné, contrairement à lan-only.yml
 # (exception dans .gitignore) ; chargé à chaud, aucun redémarrage.
 # Go ignore l'ordre de la liste et applique sa propre préférence.
+#
+# TLS_PQ_ONLY=0 (traefik/.env) rouvre les courbes classiques, en plus de
+# ML-KEM. Seul « 0 » ouvre : variable absente, vide ou mal écrite = strict.
+# Le fichier est un template Go, rendu par Traefik (commentaires compris : pas
+# de doubles accolades ici) ; la variable, elle, demande `make up STACK=traefik`.
 tls:
   options:
     default:
@@ -15,3 +20,8 @@ tls:
         - X25519MLKEM768
         - SecP256r1MLKEM768
         - SecP384r1MLKEM1024
+{{- if eq (env "TLS_PQ_ONLY") "0" }}
+        - X25519
+        - CurveP256
+        - CurveP384
+{{- end }}
