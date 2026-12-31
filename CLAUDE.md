@@ -118,8 +118,25 @@ Ne pas proposer d'y revenir sans demande explicite de l'utilisateur.
   JEU figée (= celle des clients, conversion du monde sans retour), image en
   `:latest`. `ONLINE_MODE=FALSE` (inventaires liés au pseudo), donc aucune
   authentification : jamais `0.0.0.0`, ni redirection sur la box, ni
-  `OPS`/`WHITELIST`. Pas de carte au dashboard (hors Traefik). Détail :
-  `docs/minecraft.md`.
+  `OPS`/`WHITELIST`. Page `admin/` (mode, téléportation, nuit) sans mot de
+  passe : LAN seulement, réseau `traefik-restricted`, **trois actions fixes,
+  jamais de commande RCON libre**. Détail : `docs/minecraft.md`.
+
+- **Mise en veille (`scripts/veille.py`, 2026-12-31)** : Komga et Ernest arrêtés
+  après 1 h sans requête, Minecraft après 30 min sans joueur, réveillés d'un
+  clic. Pas Sablier (il lui faut des droits d'écriture sur Docker, et toute
+  visite de robot réveille). La page
+  (`traefik/veille/`) n'a **aucun accès à Docker** : elle dépose un fichier,
+  l'hôte agit. **Seul un POST réveille, jamais un GET.** Conteneur arrêté +
+  `${DATA_ROOT}/.veille/etat/<stack>` = en veille, pas une panne ; sans ce
+  fichier = arrêté exprès, non réveillable. **Nouveau service ponctuel (dont
+  bd-automation) = l'ajouter à `SERVICES`**, pas un autre mécanisme ; marche
+  dans `docs/exploitation.md` (« Mise en veille »). Service LAN-only = routeur
+  `veille-<service>` filtré. Pas d'`ENABLE_AUTOSTOP` sur Minecraft (arrêt sans
+  état « en veille », donc non réveillable).
+- **Petits serveurs web en Python sans dépendance** : `traefik/veille/` et
+  `minecraft-server/admin/` (2 cas, code HTTP semblable, tests dans
+  `scripts/tests/`). Au 3ᵉ, proposer une base commune.
 
 ### Repo public et historique git
 
@@ -219,7 +236,7 @@ server/
 │                           require-running.sh, vpn-bench.py, image-versions.py,
 │                           askpass.sh (sudo sans terminal : fenêtre GNOME),
 │                           wan-audit.py (ce qui a réussi depuis le WAN),
-│                           check-isolation.sh
+│                           check-isolation.sh, veille.py (+ systemd/, tests/)
 ├── traefik/ jellyfin/ nextcloud/ vpn/ arr/ seerr/ komga/ ernest/ minecraft-server/   une stack par dossier
 │   └── arr/{clearr,profiles,cross-seed,scripts}/
 ├── dashboard/              templates/ + assets/ ; html/ généré

@@ -38,7 +38,7 @@ TEMPLATES_DIR = DASHBOARD_DIR / "templates"
 ASSETS_SRC = DASHBOARD_DIR / "assets"
 OUT_DIR = DASHBOARD_DIR / "html"
 
-STACKS = ["jellyfin", "nextcloud", "vpn", "arr", "seerr", "komga", "ernest"]
+STACKS = ["jellyfin", "nextcloud", "vpn", "arr", "seerr", "komga", "ernest", "minecraft-server"]
 
 # nom affiché + logo (dashboard/assets/logos/*.svg) par "stack/service"
 DISPLAY_NAME = {
@@ -52,6 +52,7 @@ DISPLAY_NAME = {
     "seerr/seerr": "Seerr",
     "komga/komga": "Komga",
     "ernest/php": "Ernest",
+    "minecraft-server/admin": "Minecraft",
 }
 LOGO_FILE = {
     "jellyfin/jellyfin": "jellyfin.svg",
@@ -64,6 +65,7 @@ LOGO_FILE = {
     "seerr/seerr": "seerr.svg",
     "komga/komga": "komga.svg",
     "ernest/php": "ernest.svg",
+    "minecraft-server/admin": "minecraft-server.svg",
 }
 # chemin d'une image réelle (200, Content-Type image/*) servie par chaque
 # service LAN-only, utilisée par dashboard.js pour détecter un blocage
@@ -88,6 +90,9 @@ LOGO_FILE = {
 # /Content/ est servi sans authentification (c'est ce que charge la page de
 # login elle-même) — 200 image/png vérifié sur les trois. Gardé depuis le
 # retour à `disabledForLocalAddresses` : valable dans les deux modes.
+# Servie par la page de veille (traefik/veille/serveur.py) : sonde d'une carte
+# endormie. Un service qui la sert aussi garde la même sonde éveillé ou non.
+VEILLE_PROBE = "/_veille/sonde.svg"
 SERVARR_PROBE = "/Content/Images/Icons/favicon-32x32.png"
 PROBE_PATH = {
     "vpn/transmission-proxy": "/transmission/web/images/favicon.ico",
@@ -95,6 +100,7 @@ PROBE_PATH = {
     "arr/prowlarr": SERVARR_PROBE,
     "arr/sonarr": SERVARR_PROBE,
     "arr/radarr": SERVARR_PROBE,
+    "minecraft-server/admin": VEILLE_PROBE,
 }
 
 INCLUDE_RE = re.compile(r"^include:", re.MULTILINE)
@@ -108,7 +114,7 @@ LAN_DYNAMIC_FILE = REPO_ROOT / "traefik" / "dynamic" / "lan-only.yml"
 # affiché dans le bandeau d'ouverture WAN. L'ordre est celui du bandeau.
 LAN_ONLY_SERVICES = {
     "transmission": "Transmission", "prowlarr": "Prowlarr", "sonarr": "Sonarr",
-    "radarr": "Radarr", "clearr": "clearr",
+    "radarr": "Radarr", "clearr": "clearr", "minecraft-server": "Minecraft",
 }
 LAN_MIDDLEWARE_RE = re.compile(r"^ {4}([A-Za-z0-9_-]+):[ \t]*\n {6}ipAllowList:", re.MULTILINE)
 
@@ -516,7 +522,38 @@ def render_down_card(key):
     return render("card-down.html", img=img, name=name)
 
 
-def build_cards(running, unhealthy, starting):
+def veille_state(data_root, stack):
+    """État posé par scripts/veille.py (veille, reveil, echec), None sinon.
+    C'est lui seul qui distingue un service endormi, réveillable d'un clic,
+    d'un service arrêté exprès ou tombé : pour Docker, c'est pareil."""
+    if not data_root:
+        return None
+    try:
+        return Path(data_root, ".veille", "etat", stack).read_text().strip()
+    except OSError:
+        return None
+
+
+VEILLE_VIEW = {  # état -> (classe du voyant, son libellé, texte de la carte)
+    "veille": ("asleep", "En veille", "en veille, cliquer pour réveiller"),
+    "reveil": ("warning", "Réveil en cours", "réveil en cours"),
+    "echec": ("critical", "Réveil en échec", "réveil en échec, cliquer pour réessayer"),
+}
+
+
+def render_asleep_card(key, host, state, lan):
+    """Même lien qu'une carte normale : endormi, le sous-domaine mène à la
+    page de veille (traefik/veille/). La carte reste donc juste même si le
+    dashboard a jusqu'à 5 min de retard."""
+    light_class, light_label, text = VEILLE_VIEW[state]
+    logo = LOGO_FILE.get(key)
+    img = f'<img src="/assets/logos/{logo}" alt="" class="logo">' if logo else ""
+    probe_attr = f' data-probe="https://{host}{VEILLE_PROBE}"' if lan else ""
+    return render("card-asleep.html", host=host, probe_attr=probe_attr, img=img, name=DISPLAY_NAME.get(key, key),
+                  light=render_status_light(light_class, light_label), text=text)
+
+
+def build_cards(running, unhealthy, starting, data_root):
     public_cards, local_cards, down_cards = [], [], []
     lan_names = lan_middleware_names()
     for stack in STACKS:
@@ -528,6 +565,8 @@ def build_cards(running, unhealthy, starting):
                 probe_path = PROBE_PATH.get(key, "/favicon.ico") if lan else None
                 card = render_card(key, host, health, probe_path)
                 (local_cards if lan else public_cards).append(card)
+            elif (state := veille_state(data_root, stack)) in VEILLE_VIEW:
+                (local_cards if lan else public_cards).append(render_asleep_card(key, host, state, lan))
             else:
                 down_cards.append(render_down_card(key))
     return public_cards, local_cards, down_cards
@@ -985,6 +1024,9 @@ SCHEDULED_TASKS = [
     ("Rafraîchissement dashboard", "dashboard-refresh", 5 * 60, [],
      "Toutes les 5 min : régénère cette page (état des conteneurs, "
      "disques, torrents, tâches)."),
+    ("Mise en veille", "veille", 5 * 60, [],
+     "Toutes les 5 min : arrête les services ponctuels (Komga, Ernest) sans "
+     "requête depuis 1 h. Un clic sur leur carte les réveille."),
     ("Config arr (overrides)", "arr-overrides", 24 * 3600, ["arr/sonarr", "arr/radarr"],
      "Chaque nuit à 0 h : réapplique la config versionnée des arr (profils de "
      "qualité, custom formats, tailles, délai, Jellyfin, .nfo) — toute "
@@ -1531,7 +1573,8 @@ def main():
     unhealthy = docker_ps_set(["health=unhealthy"])
     starting = docker_ps_set(["health=starting"])
 
-    public_cards, local_cards, down_cards = build_cards(running, unhealthy, starting)
+    public_cards, local_cards, down_cards = build_cards(running, unhealthy, starting,
+                                                          env_shared.get("DATA_ROOT"))
 
     # Deux sections principales de même rang : Services (sous-sections
     # Public / Local / Stack non lancée) et Monitoring. Chaque section n'est

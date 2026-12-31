@@ -154,7 +154,7 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   passage une échéance périmée.
   **Le mode de défaillance est fermé, pas ouvert** : sans
   `traefik/dynamic/lan-only.yml`, Traefik ne résout plus le middleware et les
-  5 routeurs répondent **404**. D'où le `lan-only-middleware.sh ensure` appelé
+  routeurs LAN répondent **404**. D'où le `lan-only-middleware.sh ensure` appelé
   par `make up`. `traefik/dynamic/` est versionné par un `.gitkeep` — si
   Docker devait créer le dossier lui-même il le ferait en root sur l'hôte ;
   son contenu est gitignoré, il porte `LAN_CIDR`.
@@ -490,6 +490,28 @@ Chargé à la demande depuis `CLAUDE.md`. À lire avant de toucher à
   (2026-11-13, demandé) : `stat-header.html`, `stat-placeholder.html`,
   `tracker-card.html`. `h3.stat-label` neutralise marges et graisse du
   navigateur, rendu identique à l'ancien `<span>`.
+
+## Page de veille (`traefik/veille/`, routeur `veille`)
+
+- **Aucun `allownonrunning`** : un conteneur arrêté fait disparaître son
+  routeur, et le routeur `veille` (`priority=1`) prend la suite. Traefik ignore
+  un conteneur pas encore `healthy`, donc la page reste jusqu'au bon moment ;
+  d'où `start_interval` sur les healthchecks (sinon 30 s d'attente pour rien).
+- **`tls=true` sans `certresolver`** : le certificat du service est déjà dans
+  `acme.json`. Avec un resolver, une règle à deux `Host()` pourrait demander un
+  certificat commun de plus.
+- **Service LAN-only = routeur `veille-<service>` à lui**, avec
+  `<service>-lan-only@file` : sur le routeur `veille`, public, n'importe qui le
+  réveillerait depuis internet. `test_veille.py` le vérifie.
+- **`/_veille/sonde.svg`** : image sondée par la carte endormie (grisée depuis
+  le WAN). Un service qui la sert aussi (Minecraft) garde la même sonde éveillé.
+- **Page en 503** : la sonde Komga de clearr attend 200 + JSON, elle conclut
+  « arrêté » sans rien réveiller.
+- **`docker compose -p <stack> start|stop` sans fichier** dans `veille.py` :
+  seule exception à « toujours `make` ». Compose relit les labels, ne recrée
+  rien et n'a pas besoin des `.env`.
+- **Juste après un arrêt, 1 à 2 s de réponse vide ou en erreur** : bascule des
+  routeurs Traefik, pas un bug de la page.
 
 ## socket-proxy
 

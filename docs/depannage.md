@@ -10,6 +10,10 @@ touchent toutes les stacks.
 
 | Symptôme | Cause probable | Voir |
 |---|---|---|
+| Komga ou Ernest **arrêté** (`Exited (143)`), page « est en veille » | normal : aucune requête depuis 1 h. Cliquer sur « Réveiller », ou `make reveil STACK=…` | [Mise en veille](exploitation.md#mise-en-veille) |
+| Le réveil **traîne jusqu'à 1 min** ou n'aboutit pas | unité `server-veille.path` inactive (`systemctl --user status server-veille.path`, `make veille-install`) : le cron prend le relais ; échec : `${DATA_ROOT}/.veille/veille.log` | [Mise en veille](exploitation.md#mise-en-veille) |
+| Un service **ne se met jamais en veille** | `make veille` donne son inactivité ; bloquée à 0 min, il se dit occupé : `make veille STACK=…` dit pourquoi (tour d'Ernest resté `running`, joueur connecté, jeu muet) | [Mise en veille](exploitation.md#mise-en-veille) |
+| Carte **Sauvegarde restic en rouge**, `ernest n'a pas pu être réveillé` dans `sauvegarde/backup.log` | Ernest en veille n'a pas redémarré : le reste est sauvegardé, pas sa base. `make reveil STACK=ernest`, puis `make backup` | [Mise en veille](exploitation.md#mise-en-veille) |
 | Carte **Sauvegarde restic en rouge**, `repository is already locked` dans `sauvegarde/backup.log` | verrou restic orphelin : `check` et `prune` refusés, le snapshot passe quand même | [Sauvegarde](sauvegarde.md#pièges-connus) |
 | Un client (GNOME en ligne, Evolution, script, appli) échoue sur **`Handshake failed`** / `curl: (35)`, le navigateur marche | Traefik n'accepte que TLS 1.3 + ML-KEM ; la bibliothèque TLS du client (GnuTLS, OpenSSL < 3.5) ne l'a pas | [Traefik](traefik.md#tls--13-et-post-quantique-uniquement) |
 | **Kodi sans vignettes** sur les titres récents (présentes dans Jellyfin), `FillBuffer … SSL connect error(35)` dans `~/.kodi/temp/kodi.log` (`Stat` seul : bruit normal) | GnuTLS de Kodi refusé par Traefik : port local `127.0.0.1:8096` ou substitution d'URL absents | [Médias](medias.md#images--en-local-sans-traefik) |
@@ -63,7 +67,7 @@ touchent toutes les stacks.
 | Un service plante en boucle sur `Permission denied` / `EACCES` au premier démarrage | dossier de données créé en root par Docker (démarré sans `make up`) | [plus bas](#arborescences-fantômes-en-root) |
 | Minecraft : **version incompatible** ou connexion refusée | client dans une autre version que `VERSION`, ou serveur éteint (c'est son état normal) | [Minecraft](minecraft.md) |
 | Minecraft : un joueur se retrouve avec un **inventaire vide** | pseudo différent (majuscules comprises), ou `ONLINE_MODE` repassé à `TRUE` | [Minecraft](minecraft.md#pièges-connus) |
-| `minecraft-server-minecraft-1` absent ou `Exited` après un **redémarrage de la machine** | voulu (`restart: "no"`) : `make up STACK=minecraft-server` | [Minecraft](minecraft.md) |
+| `minecraft-server-minecraft-1` `Exited` : après un **redémarrage de la machine** ou 30 min sans joueur | voulu, il est en veille : un clic sur sa carte le réveille. Absent (après `make down`) : `make up STACK=minecraft-server` | [Minecraft](minecraft.md) |
 | BD illisible dans Komga | `.cbr` en RAR5 ou archive « solid » | [Komga](komga.md#pièges-connus) |
 | Nextcloud ou Transmission en **502** juste après un `make up` | un relais nginx garde l'ancienne IP du conteneur recréé derrière lui (corrigé le 2026-09-29 : `restart: true` sur `nextcloud/web`, résolution dynamique sur `vpn/proxy` et `vpn/webproxy`) | [Nextcloud](nextcloud.md#pièges-connus) |
 | Plus de nouveaux articles dans **Nextcloud News**, aucune erreur | `useCronUpdates` à faux : le job horaire sort sans rien faire | [Nextcloud](nextcloud.md#pièges-connus) |

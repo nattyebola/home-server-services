@@ -214,7 +214,8 @@ planteraient en boucle sur `Permission denied` (vérifié sur une installation
 neuve le 2026-09-29).
 
 [Minecraft](minecraft.md) est indépendant du reste et facultatif :
-`make up STACK=minecraft-server`, seulement quand on veut jouer.
+`make up STACK=minecraft-server` une première fois, puis un clic sur sa carte
+du dashboard suffit.
 
 ## ③ Provisionnement
 
@@ -322,7 +323,8 @@ coup d'œil ce qui répond.
 
 ```sh
 make backup          # 1re fois : crée le dépôt et ~/.config/server-restic-password
-make cron-install    # installe les 8 tâches du dépôt, sans toucher aux vôtres
+make cron-install    # installe les 12 tâches du dépôt, sans toucher aux vôtres
+make veille-install  # réveil au clic des services en veille (docs/exploitation.md)
 ```
 
 > [!IMPORTANT]
@@ -388,6 +390,7 @@ Sur le serveur, le domaine et chaque sous-domaine pointent vers son IP LAN :
 <IP_LAN>  clearr.<DOMAIN>
 <IP_LAN>  jellyfin.<DOMAIN>
 <IP_LAN>  komga.<DOMAIN>
+<IP_LAN>  minecraft-server.<DOMAIN>
 <IP_LAN>  nextcloud.<DOMAIN>
 <IP_LAN>  prowlarr.<DOMAIN>
 <IP_LAN>  radarr.<DOMAIN>

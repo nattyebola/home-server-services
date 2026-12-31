@@ -212,6 +212,60 @@ services:
         max-size: 1m
         max-file: "3"
 
+  # Répond à la place d'un service mis en veille par scripts/veille.py, et
+  # propose de le réveiller. Exposé au WAN comme eux, donc sans aucun accès à
+  # Docker : il lit l'état et dépose un fichier vide, l'hôte fait le reste.
+  veille:
+    image: python:alpine
+    restart: unless-stopped
+    init: true # Python en PID 1 ignore SIGTERM : 10 s d'attente à chaque arrêt
+    user: "${PUID}:${PGID}"
+    command: ["python", "-B", "/app/serveur.py"]
+    read_only: true
+    volumes:
+      # Dossiers, pas fichiers : un bind-mount de fichier suit l'inode.
+      - ./veille:/app:ro
+      - ${DATA_ROOT}/.veille/etat:/veille/etat:ro
+      - ${DATA_ROOT}/.veille/demandes:/veille/demandes
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - traefik-public
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/_veille/sante"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    labels:
+      - "traefik.enable=true"
+      # Un Host() par service de SERVICES (scripts/veille.py). Priorité 1 : le
+      # routeur du service lui-même l'emporte dès que son conteneur est prêt,
+      # et Traefik retire ce routeur quand le conteneur s'arrête.
+      - "traefik.http.routers.veille.rule=Host(`komga.${DOMAIN}`) || Host(`ernest.${DOMAIN}`)"
+      - "traefik.http.routers.veille.priority=1"
+      - "traefik.http.routers.veille.entrypoints=websecure"
+      # Sans certresolver : le certificat du service, déjà dans acme.json, sert.
+      - "traefik.http.routers.veille.tls=true"
+      - "traefik.http.routers.veille.middlewares=rate-limit@docker,security-headers@docker,hsts@docker"
+      # Service LAN-only : son propre routeur, avec le même filtre que lui. Sans
+      # ça, n'importe qui pourrait le réveiller depuis internet.
+      - "traefik.http.routers.veille-minecraft-server.rule=Host(`minecraft-server.${DOMAIN}`)"
+      - "traefik.http.routers.veille-minecraft-server.priority=1"
+      - "traefik.http.routers.veille-minecraft-server.entrypoints=websecure"
+      - "traefik.http.routers.veille-minecraft-server.tls=true"
+      - "traefik.http.routers.veille-minecraft-server.middlewares=minecraft-server-lan-only@file,security-headers@docker,hsts@docker"
+      - "traefik.http.services.veille.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik-public"
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
 networks:
   socket-proxy:
     internal: true

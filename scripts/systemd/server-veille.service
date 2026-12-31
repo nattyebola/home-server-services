@@ -1,0 +1,10 @@
+[Unit]
+Description=Réveil des services en veille
+# Pas de limite : une fois atteinte, l'unité .path resterait en échec.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=__REPO_ROOT__/scripts/veille.py demandes
+StandardOutput=append:__DATA_ROOT__/.veille/veille.log
+StandardError=inherit

@@ -58,6 +58,10 @@ services:
       - "traefik.http.routers.ernest.middlewares=rate-limit@docker,noindex@docker,hsts@docker"
       - "traefik.http.services.ernest.loadbalancer.server.port=8080"
       - "traefik.docker.network=traefik-ernest"
+    # Réveil après une mise en veille (scripts/veille.py) : php attend postgres
+    # et valkey, puis Traefik attend php. Sondes rapprochées au démarrage.
+    healthcheck:
+      start_interval: 1s
 
   worker:
     image: ernest-php-prod
@@ -87,6 +91,10 @@ services:
     volumes:
       - ${DATA_ROOT}/.ernest/workspace:/workspace
       - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      # Le worker l'attend. start_period requis pour que start_interval joue.
+      start_period: 10s
+      start_interval: 1s
 
   postgres:
     # Non-root sans cap_add : l'image officielle tourne sous n'importe quel
@@ -102,10 +110,14 @@ services:
       # nextcloud/bdd : remplace le volume nommé postgres_data du harness.
       - ${DATA_ROOT}/.ernest/postgres:/var/lib/postgresql
       - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      start_interval: 1s
 
   valkey:
     volumes:
       - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      start_interval: 1s
 
 networks:
   # Le réseau du proxy de compose.proxy.yaml : traefik-ernest, où ne vivent

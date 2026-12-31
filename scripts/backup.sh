@@ -115,6 +115,12 @@ echo "==> dumping ernest DB"
 # ${DATA_ROOT}/.ernest/postgres (exclu plus bas), best-effort, ancien dump
 # supprimé si la base est arrêtée. Base `app`, superuser `app` (compose du
 # harness) ; les rôles à part, dont `harness`, celui de l'appli.
+# Ernest en veille (cas courant un dimanche à 3 h) : réveillé d'abord, sinon la
+# base manquerait à la sauvegarde. Déjà éveillé : repart pour un délai complet,
+# il ne s'endort donc pas pendant le dump. Un réveil raté ne bloque pas le
+# reste, mais le script finit en échec (veille_ko, en bas).
+veille_ko=""
+"$REPO_ROOT/scripts/veille.py" reveiller ernest || veille_ko=1
 if "$REPO_ROOT/scripts/require-running.sh" ernest/postgres; then
 	( umask 077; compose_for ernest exec -T postgres \
 		sh -c 'pg_dump -U "$POSTGRES_USER" --create "$POSTGRES_DB"' \
@@ -130,7 +136,8 @@ fi
 echo "==> recording exact image digests currently running"
 : >"$STAGING_DIR/image-manifest.txt"
 for stack in $STACKS; do
-	for cid in $(compose_for "$stack" ps -q); do
+	# -a : un service en veille (scripts/veille.py) compte aussi.
+	for cid in $(compose_for "$stack" ps -aq); do
 		docker inspect "$cid" --format '{{.Name}} {{.Config.Image}} {{.Image}}' \
 			>>"$STAGING_DIR/image-manifest.txt"
 	done
@@ -288,6 +295,11 @@ restic forget --group-by host --keep-weekly 8 --prune
 # snapshot, et le tag restic `commit-<sha>` ci-dessus.
 
 echo "==> done: $(restic snapshots --latest 1 --compact)"
+
+if [ -n "$veille_ko" ]; then
+	echo "ernest n'a pas pu être réveillé : sa base MANQUE à cette sauvegarde" >&2
+	exit 1
+fi
 
 # Marqueur lu par la carte « Tâches planifiées » du dashboard. Écrit ici, et
 # non dans la ligne cron comme les autres tâches, pour valoir aussi pour

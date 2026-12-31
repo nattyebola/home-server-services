@@ -23,6 +23,9 @@ conteneurs :
 | komga | `komga.` | | ✅ | ✅ | ✅ | |
 | nextcloud | `nextcloud.` | | | ❌ *(voir plus bas)* | ✅ | |
 | ernest | `ernest.` | | ✅ | ❌ `noindex` seul *(voir plus bas)* | ✅ | |
+| veille | `komga.`, `ernest.` quand ils dorment ([mise en veille](exploitation.md#mise-en-veille)) | | ✅ | ✅ | ✅ | |
+| veille-minecraft-server | `minecraft-server.` quand il dort | ✅ `minecraft-server-lan-only@file` | | ✅ | ✅ | |
+| minecraft-server | `minecraft-server.` ([page d'administration](minecraft.md#page-dadministration)) | ✅ `minecraft-server-lan-only@file` | | ✅ | ✅ | |
 | transmission | `transmission.` | ✅ `transmission-lan-only@file` | | ✅ | ✅ | |
 | prowlarr / sonarr / radarr | `<nom>.` | ✅ `<nom>-lan-only@file` | | ✅ | ✅ | |
 | clearr | `clearr.` | ✅ `clearr-lan-only@file` | | ✅ | ✅ | ✅ |
@@ -34,7 +37,7 @@ conteneurs :
 | `noindex` | labels du conteneur `traefik` | le seul `X-Robots-Tag` de `security-headers` (même valeur, à garder alignée), pour Ernest |
 | `rate-limit` | labels du conteneur `traefik` | 50 req/s en moyenne, rafale 100, par IP. Seul rempart anti-force-brute de Komga, qui ne verrouille aucun compte |
 | `compress` | labels du conteneur `traefik` | gzip/brotli/zstd des réponses texte (HTML, CSS, JS, JSON, SVG), jamais des images. Sur les backends qui ne compressent pas eux-mêmes : clearr (1,7 Mo → 40 Ko) et le dashboard (28 → 5 Ko) |
-| `<service>-lan-only` (un par service : prowlarr, sonarr, radarr, clearr, transmission) | `traefik/dynamic/lan-only.yml` (provider `file`) | `ipAllowList` sur `LAN_CIDR` |
+| `<service>-lan-only` (un par service : prowlarr, sonarr, radarr, clearr, transmission, minecraft-server) | `traefik/dynamic/lan-only.yml` (provider `file`) | `ipAllowList` sur `LAN_CIDR` |
 
 Les middlewares partagés sont définis **une seule fois** et référencés par
 `<nom>@docker`. Ne jamais recopier `stsSeconds` ou des en-têtes en dur dans
@@ -238,7 +241,8 @@ flowchart LR
 - **Nom du service en bandeau**, avec un **voyant** de healthcheck à droite
   (🟢 OK, 🟡 en cours juste après un démarrage, 🔴 en échec, avec
   « ⚠ healthcheck en échec » sous l'adresse). Pas de voyant sur une stack
-  arrêtée.
+  arrêtée. Voyant et logo gris, carte toujours cliquable : service
+  [en veille](exploitation.md#mise-en-veille), le clic le réveille.
 - **Cartes LAN grisées pour un visiteur WAN** : chaque carte sonde une image
   du service avec `<img>` (un `fetch` échouerait pareil qu'il soit bloqué ou
   non, à cause de CORS). Le chemin sondé est dans `PROBE_PATH` et doit
@@ -334,7 +338,7 @@ Un tunnel « Dégradé » qui le reste après un redémarrage : voir
 - **Traefik ne retente pas seul un certificat en échec** (par ex. DNS en
   NXDOMAIN au moment de la tentative) : redémarrer le conteneur une fois le
   DNS corrigé.
-- **Sans `traefik/dynamic/lan-only.yml`, les 5 routeurs LAN répondent 404**
+- **Sans `traefik/dynamic/lan-only.yml`, les routeurs LAN répondent 404**
   (défaillance en mode fermé). `make up` le recrée
   (`lan-only-middleware.sh ensure`).
 - **Bruit normal au redémarrage** : une quinzaine de

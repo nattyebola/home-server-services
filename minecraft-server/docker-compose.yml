@@ -1,7 +1,7 @@
 services:
   minecraft:
-    # Serveur Minecraft Java du LAN, démarré à la demande (`make up` quand les
-    # enfants jouent, `make down` après) — voir docs/minecraft.md.
+    # Serveur Minecraft Java du LAN, réveillé d'un clic sur le dashboard et
+    # rendormi par scripts/veille.py — voir docs/minecraft.md.
     image: itzg/minecraft-server:latest
     # Pas `unless-stopped` comme le reste du dépôt : oublié allumé, il ne doit
     # pas revenir tout seul au redémarrage de la machine.
@@ -31,9 +31,11 @@ services:
       # Ne pas ajouter OPS/WHITELIST : l'image les résout auprès de Mojang, donc
       # avec les mauvais identifiants. Passer par ops.json ou `/op` en jeu.
       ONLINE_MODE: "FALSE"
-      # RCON (enregistrement avant sauvegarde, console) reste actif, avec le mot
-      # de passe aléatoire que l'image tire à chaque démarrage : rien à stocker,
-      # `docker exec … rcon-cli` le connaît. Ne jamais publier son port 25575.
+      # Pas d'ENABLE_AUTOSTOP : l'image s'arrêterait sans le dire à
+      # scripts/veille.py, qui endort déjà le serveur après 30 min sans joueur.
+      # RCON (enregistrement avant sauvegarde, console, service `admin`) reste
+      # actif, avec le mot de passe aléatoire que l'image tire à chaque
+      # démarrage : rien à stocker. Ne jamais publier son port 25575.
     volumes:
       - ${DATA_ROOT}/.minecraft:/data
       - /etc/localtime:/etc/localtime:ro
@@ -51,6 +53,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 180s
+      start_interval: 2s
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -60,3 +63,52 @@ services:
       options:
         max-size: 1m
         max-file: "3"
+
+  # Page d'administration : mode de jeu, téléportation, passer la nuit. Sans
+  # authentification (le jeu n'en a pas non plus), donc LAN seulement.
+  admin:
+    image: python:alpine
+    restart: "no" # comme le jeu : il s'allume et s'éteint avec lui
+    init: true # Python en PID 1 ignore SIGTERM : 10 s d'attente à chaque arrêt
+    user: "${PUID}:${PGID}"
+    command: ["python", "-B", "/app/serveur.py"]
+    read_only: true
+    volumes:
+      - ./admin:/app:ro
+      # Pour le mot de passe RCON du démarrage en cours (server.properties). Le
+      # dossier et pas le fichier : un bind-mount de fichier suit l'inode.
+      - ${DATA_ROOT}/.minecraft:/minecraft:ro
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - default # RCON, sur le réseau privé de la stack
+      # Jamais traefik-public : un service exposé y joindrait la page en
+      # direct, sans passer par le filtre LAN de Traefik.
+      - traefik-restricted
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/_sante"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.minecraft-server.rule=Host(`minecraft-server.${DOMAIN}`)"
+      - "traefik.http.routers.minecraft-server.entrypoints=websecure"
+      - "traefik.http.routers.minecraft-server.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.minecraft-server.middlewares=minecraft-server-lan-only@file,security-headers@docker,hsts@docker"
+      - "traefik.http.services.minecraft-server.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik-restricted"
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
+networks:
+  traefik-restricted:
+    external: true

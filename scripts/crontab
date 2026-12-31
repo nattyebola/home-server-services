@@ -36,6 +36,18 @@ MAILTO=""
 # stale and the very next successful regeneration will show it in red.
 */5 * * * * python3 __REPO_ROOT__/scripts/generate-dashboard.py >> __REPO_ROOT__/dashboard/refresh.log 2>&1 && date +\%s > __DATA_ROOT__/.cron-status/dashboard-refresh
 
+# Put the occasional services (SERVICES in scripts/veille.py) to sleep once
+# they have had no request for their delay. The marker feeds the "Tâches
+# planifiées" card.
+# the placeholders below are substituted by `make cron-install` with this
+# checkout's absolute path and DATA_ROOT — never hardcode literals here.
+*/5 * * * * __REPO_ROOT__/scripts/veille.py tick >> __DATA_ROOT__/.veille/veille.log 2>&1 && date +\%s > __DATA_ROOT__/.cron-status/veille
+
+# Safety net for the wake-up requests, normally handled at once by the systemd
+# user unit (`make veille-install`), which only runs while the user has a
+# session: right after a reboot, nobody is logged in yet. Costs one `ls`.
+* * * * * [ -z "$(ls -A __DATA_ROOT__/.veille/demandes 2>/dev/null)" ] || __REPO_ROOT__/scripts/veille.py demandes >> __DATA_ROOT__/.veille/veille.log 2>&1
+
 # Reapply the versioned arr configuration nightly (quality profiles, custom
 # formats, sizes, delay — arr/profiles/ — plus Jellyfin connection, .nfo,
 # public indexer ratio...): the script is declarative and authoritative, so a

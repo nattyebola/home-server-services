@@ -36,6 +36,11 @@ indique une intervention manuelle (update, restart) — pas une panne, mais
 ailleurs dans les logs (ex. `cross-seed` qui n'arrive pas à contacter
 `sonarr` dans les secondes qui suivent son propre redémarrage).
 
+**Komga, Ernest et `minecraft-server` arrêtés ne sont pas une panne** s'ils sont en veille
+(`make veille` → `veille`, voir `docs/exploitation.md`). À remonter : l'état
+`echec`, ou un arrêt sans état que l'utilisateur n'a pas demandé.
+`minecraft-server` absent (`make down`) est normal aussi.
+
 ## 2. Disque, sauvegarde
 
 Depuis la racine du repo (`server/`) :

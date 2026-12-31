@@ -58,7 +58,7 @@ OPEN_WINDOW_SECONDS=3600
 # (2026-10-28 ; avant, un `arr-lan-only` partagé ouvrait forcément clearr avec
 # sonarr). Un service LAN-only qui arrive s'ajoute ici, sinon son routeur
 # référencerait un `@file` inexistant et Traefik répondrait 404.
-SERVICES=(prowlarr sonarr radarr clearr transmission)
+SERVICES=(prowlarr sonarr radarr clearr transmission minecraft-server)
 MIDDLEWARES=("${SERVICES[@]/%/-lan-only}")
 
 # shellcheck source=/dev/null

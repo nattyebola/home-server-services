@@ -107,6 +107,8 @@ section section:last-child { margin-bottom: 0; }
 }
 a.card:hover { transform: translateY(-2px); }
 .card-down { opacity: .45; }
+/* En veille : seul le logo s'éteint, la carte reste cliquable et lisible. */
+.card-asleep .logo { filter: grayscale(1); opacity: .5; }
 .card-lan-blocked { opacity: .45; pointer-events: none; }
 .logo { width: 40px; height: 40px; object-fit: contain; }
 .warning {
@@ -326,6 +328,7 @@ a.card:hover { transform: translateY(-2px); }
 }
 .status-light-good { color: var(--status-good); }
 .status-light-warning { color: var(--status-warning); }
+.status-light-asleep { color: #8b8b94; }
 .status-light-critical { color: var(--status-critical); animation: status-pulse 1.6s ease-in-out infinite; }
 @keyframes status-pulse {
   50% { box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 10%, transparent); }

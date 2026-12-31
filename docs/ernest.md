@@ -53,6 +53,11 @@ flowchart LR
   throttling du login : seuls Traefik et php y vivent (contrôlé par
   `make check-isolation`).
 
+- **En veille après 1 h sans requête** ([mise en veille](exploitation.md#mise-en-veille)),
+  jamais pendant une réponse. Réveil en ~5 s ; le worker suit quelques secondes
+  après, un message envoyé tout de suite l'attend. Sessions et file de messages
+  survivent (disque et postgres) ; Valkey, vidé, ne porte que des caches.
+
 ## Installation
 
 ```bash

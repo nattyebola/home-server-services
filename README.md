@@ -47,7 +47,7 @@ flowchart LR
 | 🧲 | [Transmission](docs/telechargement.md#vpn--transmission) | client torrent derrière VPN | `transmission.DOMAIN` | LAN |
 | 🤖 | [Prowlarr, Sonarr, Radarr](docs/telechargement.md#prowlarr-sonarr-radarr) | indexeurs, suivi et import séries/films | `prowlarr.` `sonarr.` `radarr.DOMAIN` | LAN |
 | 🧹 | [clearr](docs/clearr.md) | supprimer torrent + bibliothèque sans re-téléchargement | `clearr.DOMAIN` | LAN |
-| ⛏️ | [Minecraft](docs/minecraft.md) | serveur de jeu, allumé à la demande | IP LAN, port 25565 | LAN |
+| ⛏️ | [Minecraft](docs/minecraft.md) | serveur de jeu, réveillé à la demande, et sa page d'administration | IP LAN, port 25565 ; `minecraft-server.<DOMAIN>` | LAN |
 
 Sans interface : cross-seed, la sauvegarde restic et les tâches
 cron. Le parcours complet d'une demande, de Seerr jusqu'à Kodi, est décrit

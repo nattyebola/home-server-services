@@ -17,7 +17,7 @@ STACKS := traefik jellyfin nextcloud vpn arr seerr komga ernest minecraft-server
 # reflète donc l'état d'après redémarrage.
 UPDATE_STACKS := nextcloud vpn jellyfin arr seerr komga ernest minecraft-server traefik
 
-.PHONY: help require-env-shared network up down restart restart-all config logs update rebuild update-all backup restore cron-install dashboard-refresh clearr arr-overrides search-missing stalled-torrents mark-finales kodi-install gnome-install steam-tv-install api-keys provision switch-lan-only-middleware check-isolation test
+.PHONY: help require-env-shared network up down restart restart-all config logs update rebuild update-all backup restore cron-install dashboard-refresh clearr arr-overrides search-missing stalled-torrents mark-finales kodi-install gnome-install steam-tv-install veille reveil veille-install api-keys provision switch-lan-only-middleware check-isolation test
 
 # `make` sans argument affiche l'aide plutôt que de lancer la première cible
 # (c'était `network`, qui ne dit rien de ce que le reste sait faire).
@@ -147,10 +147,13 @@ up: require-env-shared network ## STACK=<nom> — démarre (ou met à jour) les 
 	@# sans lui — et pour le monter côté traefik dès le premier up.
 	@scripts/lan-only-middleware.sh ensure
 	$(compose) up -d
+	@scripts/veille.py oublier $(STACK)
 
 down: ## STACK=<nom> — arrête et supprime les conteneurs de la stack
 	@test -n "$(STACK)" || (echo "usage: make down STACK=<$(STACKS)>" >&2 && exit 1)
 	$(compose) down
+	@# Arrêt voulu, donc plus « en veille » : ne se réveille plus d'un clic.
+	@scripts/veille.py oublier $(STACK)
 
 restart: require-env-shared ## STACK=<nom> — redémarre les conteneurs sans les recréer (remonte les bind-mounts)
 	@test -n "$(STACK)" || (echo "usage: make restart STACK=<$(STACKS)>" >&2 && exit 1)
@@ -284,7 +287,10 @@ rebuild: require-env-shared network ## STACK=<nom> SERVICE=<nom> — recrée UN 
 # remontait donc toute seule, sans que rien ne le signale. Le test porte sur
 # la stack entière, pas service par service : si au moins un conteneur tourne
 # la stack est considérée active et mise à jour en entier (ce qui relance au
-# passage un service isolé qui serait tombé — voulu). Les stacks sautées sont
+# passage un service isolé qui serait tombé — voulu).
+# Une stack EN VEILLE (scripts/veille.py) n'est pas arrêtée exprès : mise à jour
+# comme les autres, sinon Komga, presque toujours endormi, ne le serait jamais.
+# Elle se rendort d'elle-même après son délai. Les stacks sautées sont
 # listées à la fin, `make update STACK=<nom>` reste le moyen d'en mettre une
 # à jour sans la démarrer au préalable... à ceci près qu'il la démarrera.
 update-all: ## — `update` sur les stacks démarrées, prune les images orphelines, régénère le dashboard, récap des versions (+ Steam/gamescope de steam-tv, notés sans MAJ)
@@ -294,7 +300,8 @@ update-all: ## — `update` sur les stacks démarrées, prune les images orpheli
 	@docker ps -q >/dev/null || (echo "docker ne répond pas — rien mis à jour" >&2 && exit 1)
 	@failed=""; skipped=""; start=$$(date +%s); \
 	for s in $(UPDATE_STACKS); do \
-		if [ -z "$$(docker ps -q --filter status=running --filter label=com.docker.compose.project=$$s)" ]; then \
+		if [ -z "$$(docker ps -q --filter status=running --filter label=com.docker.compose.project=$$s)" ] \
+			&& ! scripts/veille.py en-veille $$s; then \
 			echo "\n======================== skip $$s (aucun conteneur démarré) ========================\n"; \
 			skipped="$$skipped $$s"; \
 			continue; \
@@ -395,12 +402,36 @@ stalled-torrents: ## ARGS=--fix — liste les torrents arr bloqués depuis 24 h 
 switch-lan-only-middleware: ## SERVICE=<nom…> — ouvre/referme les services LAN-only au WAN (referme seul au bout d'1 h ; SERVICE=sonarr n'ouvre que lui)
 	@scripts/lan-only-middleware.sh toggle $(SERVICE)
 
-test: ## — lance les tests des chemins destructifs de clearr (stdlib, rien à installer)
+test: ## — lance les tests de clearr (chemins destructifs), de la mise en veille et de la page Minecraft (stdlib, rien à installer)
 	@# unittest et pas pytest : le dépôt n'installe aucune dépendance de
 	@# développement, et python3 est déjà un prérequis. Les tests tournent dans
 	@# un répertoire temporaire (CLEARR_DATA_ROOT) et ne touchent NI la
 	@# bibliothèque réelle NI les API arr — les appels réseau sont bouchonnés.
 	@python3 arr/clearr/tests/test_core.py
+	@python3 scripts/tests/test_veille.py
+	@python3 scripts/tests/test_minecraft_admin.py
+
+# mise en veille des services ponctuels (scripts/veille.py, SERVICES) : le cron
+# endort les inactifs, un clic sur le dashboard les réveille.
+veille: ## [STACK=<nom>] — met un service en veille tout de suite ; sans STACK, montre l'état de chacun
+	@scripts/veille.py $(if $(STACK),endormir $(STACK),statut)
+
+reveil: ## STACK=<nom> — réveille un service en veille (comme un clic sur sa carte)
+	@test -n "$(STACK)" || (echo "usage: make reveil STACK=<nom>" >&2 && exit 1)
+	@scripts/veille.py reveiller $(STACK)
+
+# unité systemd UTILISATEUR (pas de sudo) qui traite une demande de réveil dans
+# la seconde ; sans elle, le cron de `make cron-install` le fait dans la minute.
+veille-install: require-env-shared ## — installe l'unité systemd utilisateur qui réveille les services à la demande
+	@root=$$(grep '^DATA_ROOT=' .env.shared | cut -d= -f2-); \
+	dest="$(HOME)/.config/systemd/user"; mkdir -p "$$dest" "$$root/.veille/demandes"; \
+	for u in server-veille.path server-veille.service; do \
+		sed -e "s|__REPO_ROOT__|$(CURDIR)|g" -e "s|__DATA_ROOT__|$$root|g" scripts/systemd/$$u > "$$dest/$$u"; \
+		echo "installed $$dest/$$u"; \
+	done
+	@systemctl --user daemon-reload
+	@systemctl --user enable server-veille.path
+	@systemctl --user restart server-veille.path
 
 # weekly restic backup (nextcloud DB dump + data + .env secrets + image
 # digest manifest) — see scripts/backup.sh. Also run by cron, see CLAUDE.md.
@@ -436,7 +467,7 @@ cron-install: require-env-shared ## — installe les crons du repo dans le cront
 	$(eval DATA_ROOT := $(shell grep '^DATA_ROOT=' .env.shared | cut -d= -f2-))
 	@test -n "$(PUID)" || (echo "PUID not set in .env.shared" >&2 && exit 1)
 	@test -n "$(DATA_ROOT)" || (echo "DATA_ROOT not set in .env.shared" >&2 && exit 1)
-	@mkdir -p "$(DATA_ROOT)/.cron-status"
+	@mkdir -p "$(DATA_ROOT)/.cron-status" "$(DATA_ROOT)/.veille"
 	@# logrotate n'interprète aucune variable : ses chemins doivent être
 	@# littéraux. On rend donc le fichier avec les mêmes substitutions que le
 	@# crontab, vers DATA_ROOT (état d'exécution, hors du checkout — il

@@ -74,7 +74,7 @@ for p in 21 23 25 53 445 631 2468 3389 5055 5432 6379 7878 8000 8080 8082 8096 8
 done
 
 echo "== 2. Internet -> vhosts LAN-only (HTTPS, vrai SNI)"
-for v in sonarr radarr prowlarr clearr transmission; do
+for v in sonarr radarr prowlarr clearr transmission minecraft-server; do
   for spoof in "" "X-Forwarded-For: $LAN_IP" "X-Real-IP: $LAN_IP"; do
     res 403 "$(wan_http --resolve "$v.$DOMAIN:443:$PUB" ${spoof:+-H "$spoof"} "https://$v.$DOMAIN/")" \
       "$v${spoof:+ (${spoof%%:*} forgé)}"
@@ -95,9 +95,10 @@ peer=$(docker exec "$VPN" sh -c 'echo $TRANSMISSION_PEER_PORT')
 timeout 5 bash -c "</dev/tcp/$EXIT/$peer" 2>/dev/null && s=ouvert || s=fermé
 res ouvert "$s" "port $peer (pair BitTorrent)"
 
-echo "== 4. Conteneurs exposés -> arr et clearr (toutes leurs IP)"
+echo "== 4. Conteneurs exposés -> arr, clearr et admin Minecraft (toutes leurs IP)"
 targets=""
-for c in arr-sonarr-1:8989 arr-radarr-1:7878 arr-prowlarr-1:9696 arr-clearr-1:8000; do
+for c in arr-sonarr-1:8989 arr-radarr-1:7878 arr-prowlarr-1:9696 arr-clearr-1:8000 minecraft-server-admin-1:8080; do
+  if ! running "${c%:*}"; then skip "${c%:*} (cible)"; continue; fi
   for ip in $(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "${c%:*}"); do
     targets="$targets ${c%:*}@$ip:${c#*:}"
   done
@@ -112,6 +113,7 @@ for spec in "$VPN:vpn-transmission-proxy-1:vpn_vpn-internal:8080" \
             "nextcloud-app-1:nextcloud-bdd-1:nextcloud_default:5432" \
             "komga-komga-1:traefik-traefik-1:traefik-public:8443" \
             "traefik-dashboard-1:traefik-traefik-1:traefik-public:8443" \
+            "traefik-veille-1:traefik-traefik-1:traefik-public:8443" \
             "seerr-seerr-1:arr-sonarr-1:arr_seerr-arr:8989" \
             "ernest-php-1:traefik-traefik-1:traefik-ernest:8443" \
             "ernest-worker-1:ernest-postgres-1:ernest_default:5432"; do
@@ -141,7 +143,7 @@ else skip "membres de traefik-ernest"; fi
 # Le conteneur VPN joint l'hôte par sa passerelle Docker : Traefik doit l'y
 # traiter en inconnu (IP hors LAN_CIDR).
 GW=$(docker exec "$VPN" ip route | awk '/^default/{print $3}')
-for v in sonarr radarr prowlarr clearr transmission; do
+for v in sonarr radarr prowlarr clearr transmission minecraft-server; do
   res 403 "$(docker exec "$VPN" curl --noproxy '*' -s -o /dev/null -w '%{http_code}' -m 6 \
     --resolve "$v.$DOMAIN:443:$GW" "https://$v.$DOMAIN/")" "$VPN -> hôte:443 Host $v"
 done

@@ -52,6 +52,7 @@ SOURCES = {
     "traefik/socket-proxy": {"version": "env:HAPROXY_VERSION", "repo": None, "tier": "infra",
                              "notes": "https://www.haproxy.org/download/<mineure>/src/CHANGELOG"},
     "traefik/dashboard": {"version": "env:NGINX_VERSION", "repo": "nginx/nginx", "tier": "infra"},
+    "traefik/veille": {"version": "env:PYTHON_VERSION", "repo": "python/cpython", "tier": "infra"},
     "jellyfin/jellyfin": {"repo": "jellyfin/jellyfin", "tier": "app"},
     "nextcloud/app": {"version": "env:NEXTCLOUD_VERSION", "repo": "nextcloud/server", "tier": "app"},
     "nextcloud/web": {"version": "env:NGINX_VERSION", "repo": "nginx/nginx", "tier": "infra"},
@@ -80,6 +81,7 @@ SOURCES = {
     # figée dans le compose : elle ne bouge jamais par un `make update`.
     "minecraft-server/minecraft": {"version": "env:JAVA_VERSION", "repo": None, "tier": "infra",
                                    "notes": "https://github.com/itzg/docker-minecraft-server/releases"},
+    "minecraft-server/admin": {"version": "env:PYTHON_VERSION", "repo": "python/cpython", "tier": "infra"},
 }
 
 

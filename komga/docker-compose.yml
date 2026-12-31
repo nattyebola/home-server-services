@@ -50,6 +50,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 90s
+      # Prêt en ~7 s, mais Traefik n'ouvre la route qu'à la première sonde
+      # réussie : sans ceci, un réveil (scripts/veille.py) attendrait 30 s.
+      start_interval: 2s
     security_opt:
       - no-new-privileges:true
     cap_drop:

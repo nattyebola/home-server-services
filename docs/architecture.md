@@ -17,15 +17,15 @@ Neuf stacks Docker Compose, une par dossier, toutes pilotées par le `Makefile`.
 
 | Stack | Services | Exposition |
 |---|---|---|
-| [`traefik/`](traefik.md) | `socket-proxy`, `traefik`, `dashboard` | point d'entrée ; dashboard public |
+| [`traefik/`](traefik.md) | `socket-proxy`, `traefik`, `dashboard`, `veille` | point d'entrée ; dashboard et [page de veille](exploitation.md#mise-en-veille) publics |
 | [`jellyfin/`](medias.md) | `jellyfin` | 🌍 public |
 | [`nextcloud/`](nextcloud.md) | `bdd`, `app`, `web` | 🌍 public |
 | [`seerr/`](medias.md#seerr) | `seerr` | 🌍 public |
-| [`komga/`](komga.md) | `komga` | 🌍 public |
-| [`ernest/`](ernest.md) | `php`, `worker`, `postgres`… (compose du harness) | 🌍 public |
+| [`komga/`](komga.md) | `komga` | 🌍 public ; [en veille](exploitation.md#mise-en-veille) si inutilisé |
+| [`ernest/`](ernest.md) | `php`, `worker`, `postgres`… (compose du harness) | 🌍 public ; en veille si inutilisé |
 | [`vpn/`](telechargement.md) | `transmission-vpn`, `transmission-proxy`, `webproxy` | 🏠 LAN uniquement |
 | [`arr/`](telechargement.md) | `prowlarr`, `sonarr`, `radarr`, `cross-seed`, [`clearr`](clearr.md) | 🏠 LAN uniquement |
-| [`minecraft-server/`](minecraft.md) | `minecraft` | 🏠 LAN, port 25565 sans Traefik ; éteinte par défaut |
+| [`minecraft-server/`](minecraft.md) | `minecraft`, `admin` | 🏠 LAN : jeu sur le port 25565 sans Traefik, page d'administration par Traefik ; en veille si personne ne joue |
 
 ### Ordre de démarrage
 
@@ -136,6 +136,7 @@ ${DATA_ROOT}/
 ├── .arr/  .jellyfin/  .seerr/  .komga/  .nextcloud/   config de chaque service
 ├── .minecraft/                 monde, opérateurs et réglages Minecraft
 ├── .traefik/log/               access log Traefik (seule trace des requêtes WAN)
+├── .veille/                    état des services en veille, demandes de réveil, journal
 ├── .cron-status/               marqueurs de dernière exécution (dashboard)
 ├── .clearr.log  .logrotate.conf  .logrotate.state
 └── .lan-only-open-until        présent seulement si l'accès WAN temporaire est ouvert

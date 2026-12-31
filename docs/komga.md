@@ -108,6 +108,9 @@ rangée écartée le 2026-09-22. Komga, qui prend le dossier comme série, colle
   SSE exigent une authentification, `/actuator/health` ne rend que `UP`.
   Komga **ne verrouille aucun compte** après des échecs : le `rate-limit` de
   Traefik est le seul frein à la force brute.
+- **S'arrête après 1 h sans requête**, un clic sur sa carte le réveille en ~7 s
+  ([mise en veille](exploitation.md#mise-en-veille)). Pendant ce temps, l'onglet
+  BD de clearr n'a ni couvertures ni fiches Komga ; clearr ne le réveille pas.
 - JVM plafonnée à 1 Go (`-Xmx1g`) ; à relever en cas d'`OutOfMemoryError` sur
   un très gros `.cbz`. Au repos, la JVM rend la mémoire inutilisée au
   système (GC périodique toutes les 60 s).

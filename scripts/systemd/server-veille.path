@@ -1,0 +1,11 @@
+# Installée par `make veille-install`. Réveille un service dès que la page de
+# veille (traefik/veille/) dépose une demande.
+[Unit]
+Description=Demandes de réveil des services en veille
+
+[Path]
+DirectoryNotEmpty=__DATA_ROOT__/.veille/demandes
+MakeDirectory=yes
+
+[Install]
+WantedBy=default.target

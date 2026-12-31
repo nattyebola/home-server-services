@@ -25,6 +25,18 @@ document.querySelectorAll('.card[data-probe]').forEach(function (card) {
   probe.src = card.dataset.probe + '?t=' + Date.now();
 });
 
+// Carte d'un service en veille : le clic le réveille directement. `#reveil`
+// fait envoyer la demande par la page de veille (traefik/veille/serveur.py) ;
+// ajouté au clic et pas écrit dans le lien, pour qu'un robot qui charge les
+// liens du dashboard, même dans un vrai navigateur, ne réveille rien.
+document.querySelectorAll('.card-asleep').forEach(function (card) {
+  var wake = function (event) {
+    if (event.isTrusted) { card.hash = 'reveil'; }
+  };
+  card.addEventListener('click', wake);
+  card.addEventListener('auxclick', wake); // clic molette : nouvel onglet
+});
+
 // Contenu de la section Monitoring masqué par défaut (voir
 // .monitoring-hidden) — le titre + switch restent toujours visibles (voir
 // section-transmission.html), seul le switch montre/masque le contenu en
