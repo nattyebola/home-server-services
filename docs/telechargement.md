@@ -588,6 +588,19 @@ fois. Déclenché à chaque import par un **Custom Script** Sonarr/Radarr
   données ; en symlink, sa copie sur un tracker privé pointait dans le vide
   (ABS dans clearr). Réglé par le hardlink. Réparer un ancien cas : recréer le
   fichier de la copie par hardlink depuis `library/`, puis vérifier le torrent.
+- **Image tenue en `:6`** (depuis le 2026-12-31), pas `:latest` : la v7
+  importe `config.js` dans sa base puis le renomme, ce qui échoue sur un
+  fichier monté. Recherches et injections restent alors en pause, conteneur
+  pourtant healthy. Pour passer en v7 :
+  1. arrêter cross-seed et copier `${DATA_ROOT}/.arr/cross-seed/config`
+     (la v6 refuse de démarrer sur une base migrée) ;
+  2. retirer le montage de `config.js` du compose, copier le fichier dans ce
+     dossier, passer l'image en `:7` ;
+  3. `make update STACK=arr`, puis chercher `Migrated file config to database`
+     dans les logs, et aucun `recovery mode`.
+
+  Ensuite les réglages vivent en base : `config.js` et
+  `CROSS_SEED_INDEXER_IDS` ne sont plus lus.
 - **`useClientTorrents: true`** requis dans `arr/cross-seed/config.js`, sinon
   chaque notification échoue (`Torrent client does not have any torrent…`).
 - **Les ID d'indexeur Prowlarr changent** quand un indexeur est recréé. Un ID

@@ -294,7 +294,10 @@ services:
         max-file: "3"
 
   cross-seed:
-    image: ghcr.io/cross-seed/cross-seed:latest
+    # Majeur tenu (2026-12-31) : la v7 importe config.js en base puis le renomme,
+    # impossible sur un bind-mount — recherches en pause, conteneur healthy.
+    # Migration à faire à la main, voir docs/telechargement.md.
+    image: ghcr.io/cross-seed/cross-seed:6
     restart: unless-stopped
     # l'image ne lance rien par défaut sans sous-commande (affiche juste
     # l'aide et quitte) — "daemon" est le mode qui tourne en continu.

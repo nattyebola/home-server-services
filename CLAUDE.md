@@ -56,7 +56,9 @@ Ne pas proposer d'y revenir sans demande explicite de l'utilisateur.
   (2026-09-29) : `traefik:v3`** (un majeur casse la config) **et
   `postgres:18-alpine`** (un majeur ne relit pas le répertoire de données :
   dump + réimport à la main, fin de vie 11/2030 ; 15 → 18 le 2026-11-13,
-  marche dans `docs/nextcloud.md`). **Exception `ernest/`** (2026-12-11) :
+  marche dans `docs/nextcloud.md`) **et `cross-seed:6`** (2026-12-31 : la v7
+  ne peut pas renommer `config.js` monté, panne muette ; pas de retour en v6
+  sans sauvegarde, marche dans `docs/telechargement.md`). **Exception `ernest/`** (2026-12-11) :
   postgres/valkey aux tags figés du harness, inclus tels quels.
 - **Ernest = `include` du compose du harness (clone dédié, `HARNESS_DIR`) +
   `ernest/surcouche.yml`** : jamais de copie du compose, jamais le checkout
